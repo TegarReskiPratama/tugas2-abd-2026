@@ -1,44 +1,77 @@
-"""Contoh test untuk src/queries.py (tanggung jawab peran Data Backend).
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+import json
 
-Jalankan dari akar repo:
-    python -m pytest -q
-
-Test memakai tabel kecil buatan sendiri, bukan dataset asli, sehingga bisa berjalan di GitHub Actions
-tanpa mengunduh data. Ganti dan tambah test ini sesuai kueri tim Anda.
-"""
-
-import duckdb
+import polars as pl
 import pytest
 
 from src import queries as q
 
 
-@pytest.fixture
-def con():
-    con = duckdb.connect()
-    con.execute("""
-        CREATE TABLE transaksi AS
-        SELECT 'Wilayah ' || (range % 3)                          AS wilayah,
-               DATE '2026-01-01' + INTERVAL (range % 10) DAYS     AS tanggal,
-               range * 1.0                                        AS nilai_metrik,
-               CASE WHEN range % 4 = 0 THEN 'A' ELSE 'B' END      AS kategori
-        FROM range(100)
-    """)
-    return con
+@pytest.fixture(scope="module")
+def db():
+    with q.connect() as con:
+        yield con
 
 
-def test_ringkasan_wilayah_satu_baris_per_wilayah(con):
-    hasil = q.query_ringkasan_wilayah(con)
-    assert hasil.height == 3
-    assert hasil["total_transaksi"].sum() == 100
+def test_reconcile_published_tables(db):
+    item = q.analytics(db, q.Filters())
+    report = json.loads((q.ROOT / "data/reports/quality.json").read_text())
+    kpi = item["kpi"]
+    assert kpi["trips"] == report["rows_accepted"]
+    assert kpi["measured"] == kpi["trips"] - report["protected_trips"]
+    assert kpi["usd"] == pytest.approx(27.3898206)
+    assert item["daily"].height == 91
+    for table in ("daily", "hours", "boroughs"):
+        assert item[table]["trips"].sum() == kpi["trips"]
+    assert item["heat"]["mean"].sum() * 13 == pytest.approx(kpi["trips"])
 
 
-def test_agregasi_temporal_harian_terurut(con):
-    hasil = q.query_agregasi_temporal(con, interval="1 DAY")
-    assert hasil.height == 10
-    assert hasil["periode_waktu"].is_sorted()
+def test_empty_selection_and_parameter_binding(db):
+    assert q.analytics(db, q.Filters(boroughs=())) is None
+    assert q.analytics(db, q.Filters(weekdays=())) is None
+    assert q.analytics(db, q.Filters(boroughs=("Queens' OR TRUE --",))) is None
+    assert q.analytics(db, q.Filters(start=date(2024, 1, 1), end=date(2024, 1, 1),
+                                     weekdays=(7,))) is None
+    with pytest.raises(ValueError):
+        q.analytics(db, q.Filters(hours=(14, 8)))
 
 
-def test_distribusi_kategori_total_100_persen(con):
-    hasil = q.query_distribusi_kategori(con)
-    assert hasil["persentase_kontribusi"].sum() == pytest.approx(100.0)
+def test_selection_and_calendar_based_window(db):
+    data = q.analytics(db, q.Filters(boroughs=("Queens",), hours=(6, 8), weekdays=(6, 7)))
+    assert data["hours"]["hour"].to_list() == [6, 7, 8]
+    assert data["daily"].height == 26
+    assert data["boroughs"]["borough"].to_list() == ["Queens"]
+    assert data["heat"].height == 6
+    row = data["daily"].row(2, named=True)
+    assert row["ma7"] == pytest.approx(data["daily"]["trips"][1:3].mean())
+
+
+def test_small_cells_do_not_leak_measurements(db):
+    item = q.analytics(db, q.Filters(boroughs=("Staten Island",)))
+    assert item["kpi"]["trips"] > 0
+    assert item["kpi"]["measured"] == 0 and item["kpi"]["usd"] is None
+    assert item["daily"]["usd"].null_count() == item["daily"].height
+
+
+def test_filter_sessions_are_isolated(db):
+    def total(borough):
+        return q.analytics(db, q.Filters(boroughs=(borough,)))["kpi"]["trips"]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert list(pool.map(total, ["Queens", "Manhattan"])) == [782973, 8277908]
+
+
+def test_model_rows_match_citywide_totals(db):
+    report = json.loads((q.ROOT / "data/reports/model.json").read_text())
+    series = q.evaluation(db)
+    actual = q.analytics(db, q.Filters())["daily"].filter(pl.col("day") >= date(2024, 3, 1))
+    assert series["actual"].to_list() == actual["trips"].to_list()
+    for model, col in (("ridge", "ridge_error"), ("lag7", "weekly_error")):
+        mae, rmse = q.errors(series, col)
+        assert [round(mae, 2), round(rmse, 2)] == [report[model]["mae"], report[model]["rmse"]]
+
+
+def test_only_named_hf_repositories_are_accepted():
+    assert q.sources("team/aggregate")[0] == "hf://datasets/team/aggregate/hourly.parquet"
+    with pytest.raises(ValueError):
+        q.sources("https://example.org/other")
