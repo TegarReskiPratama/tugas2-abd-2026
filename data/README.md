@@ -19,6 +19,7 @@ Gunakan Python 3.12 dan sediakan ruang untuk file sementara DuckDB. Jalankan per
 python -m pip install -r requirements-dev.txt
 python scripts/unduh_data.py
 python -m src.pipeline
+python -m src.forecast
 python -m pytest -q
 ```
 
@@ -46,3 +47,9 @@ Pengunduh memeriksa checksum sebelum mengganti berkas. Pipeline memproses partis
 | `seconds` | BIGINT, nullable | Total detik perjalanan |
 
 TLC menerima data dari penyedia teknologi dan tidak menjamin semua isian akurat. Permintaan yang gagal mendapatkan taksi tidak tercatat. Tagihan mencakup komponen yang dilaporkan dan tidak mengukur pendapatan bersih pengemudi.
+
+## Evaluasi historis dan distribusi
+
+Perintah `python -m src.forecast` membuat hasil [evaluasi](reports/model.json), `forecast.parquet` dan dua salinan ringkas dalam `data/snapshot/` untuk menjalankan aplikasi dari clone bersih. Kedua berkas ini bersama-sama berukuran kurang dari 100 kB. Berkas prediksi berisi `day`, `actual` (total aktual), `baseline` (nilai tujuh hari sebelumnya), dan `prediction` (Ridge) untuk tiap hari Maret. Lihat [metode dan batas evaluasi](../docs/model.md).
+
+Sumber publik Hugging Face merupakan salinan pihak ketiga. Untuk menerbitkan hasil olahan di akun tim setelah login lokal, gunakan `hf upload` hanya atas folder `data/snapshot` dengan tipe repositori dataset. Catat nama repositori yang dihasilkan sebagai `HF_DATASET` di environment aplikasi. Jangan menetapkan nama dataset tim sebelum kedua berkas dapat diakses secara publik.
