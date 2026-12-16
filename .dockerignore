@@ -9,6 +9,8 @@ data/raw
 data/processed
 data/tmp
 *.parquet
+!data/snapshot/hourly.parquet
+!data/snapshot/forecast.parquet
 *.mp4
 *.webm
 .pytest_cache
