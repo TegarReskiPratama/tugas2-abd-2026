@@ -39,9 +39,19 @@ def database(dataset):
 
 
 @st.cache_data(ttl=3600, max_entries=32, show_spinner=False)
+def pickup_data(dataset, filters):
+    return q.analytics(database(dataset), filters)
+
+
+@st.cache_data(ttl=3600, max_entries=4, show_spinner=False)
+def prediction_data(dataset):
+    return q.evaluation(database(dataset))
+
+
 def read_data(dataset, filters):
-    db = database(dataset)
-    return q.analytics(db, filters), q.evaluation(db)
+    # Model seluruh kota tetap tersedia selama pengguna mengisi filter penjemputan.
+    data = pickup_data(dataset, filters) if filters is not None else None
+    return data, prediction_data(dataset)
 
 
 def reset_filters():
@@ -55,18 +65,19 @@ def select_filters():
         st.subheader("Filter penjemputan")
         dates = st.date_input("Tanggal penjemputan", (q.START, q.END), min_value=q.START,
                               max_value=q.END, format="DD/MM/YYYY", key=FILTER_KEYS[0])
-        areas = st.multiselect("Wilayah asal", q.BOROUGHS, default=q.BOROUGHS, key=FILTER_KEYS[1])
+        areas = st.multiselect("Wilayah asal", q.BOROUGHS, default=q.BOROUGHS,
+                               placeholder="Pilih wilayah", key=FILTER_KEYS[1])
         hours = st.slider("Jam lokal New York", 0, 23, (0, 23), format="%02d.00", key=FILTER_KEYS[2])
         st.button("Atur ulang filter", on_click=reset_filters, width="stretch",
                   icon=":material/restart_alt:")
-        st.caption("Hari libur dikelompokkan sesuai hari pada kalender.")
+        st.caption("Filter ini hanya berlaku pada tab Penjemputan. Hari libur mengikuti kalender.")
+    if not dates:
+        return None, "Pilih tanggal awal dan akhir."
     if len(dates) != 2:
-        st.info("Pilih tanggal akhir untuk melengkapi rentang.")
-        st.stop()
+        return None, "Pilih tanggal akhir untuk melengkapi rentang."
     if not areas:
-        st.info("Pilih minimal satu wilayah atau atur ulang filter.")
-        st.stop()
-    return q.Filters(*dates, tuple(areas), hours)
+        return None, "Pilih minimal satu wilayah atau atur ulang filter."
+    return q.Filters(*dates, tuple(areas), hours), None
 
 
 def plot(fig, x, y, *, legend=False, height=290):
@@ -240,11 +251,10 @@ def model_panel(series):
 
 
 def main():
-    filters = select_filters()
+    filters, filter_message = select_filters()
     st.html('<div class="lk-top"><div><div class="lk-over">LINTAS KOTA &nbsp; / &nbsp; NEW YORK 2024</div>'
             '<h1>Pola mingguan</h1>'
-            f'<p>{short_date(filters.start)} – {short_date(filters.end)} 2024 · {len(filters.boroughs)} wilayah · '
-            f'Pukul {filters.hours[0]:02d}.00–{filters.hours[1]:02d}.59 waktu New York</p></div></div>')
+            '<p>Penjemputan taksi kuning dan akurasi prediksi harian</p></div></div>')
     dataset = os.getenv("HF_DATASET", "").strip()
     try:
         data, series = read_data(dataset, filters)
@@ -262,9 +272,14 @@ def main():
 
     trips, model = st.tabs(["Penjemputan", "Akurasi prediksi"])
     with trips:
-        if data is None:
+        if filter_message:
+            st.info(filter_message)
+        elif data is None:
             st.info("Tidak ada penjemputan yang cocok. Perluas wilayah, tanggal atau jam.")
         else:
+            st.caption(f'{short_date(filters.start)} – {short_date(filters.end)} 2024 · '
+                       f'{len(filters.boroughs)} wilayah · '
+                       f'Pukul {filters.hours[0]:02d}.00–{filters.hours[1]:02d}.59 waktu New York')
             st.markdown("**Rata-rata perjalanan per hari**")
             groups = daily_summary(data["daily"])
             left, right = st.columns([1.2, 1])
