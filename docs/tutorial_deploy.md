@@ -1,5 +1,7 @@
 # Tutorial Deploy dan CI/CD — Tugas 2
 
+> Dokumen ini memuat [tutorial pengampu](https://github.com/UMM-GURU/tugas2-abd-2026/blob/main/docs/tutorial_deploy.md). Konfigurasi Lintas Kota, status URL publik dan perintah yang sesuai dengan implementasi tim tersedia di [laporan proyek](../README.md#publikasi-dan-cicd) dan [panduan data](../data/README.md).
+
 Tutorial ini membawa repo tim dari laptop sampai dashboard **live** di internet, dengan alur kerja yang menjaga agar hanya kode yang lolos test yang tampil ke publik.
 
 ```text
