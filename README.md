@@ -2,7 +2,7 @@
 
 [![Validasi](https://github.com/TegarReskiPratama/tugas2-abd-2026/actions/workflows/lint_check.yml/badge.svg?branch=main)](https://github.com/TegarReskiPratama/tugas2-abd-2026/actions/workflows/lint_check.yml)
 
-**[Buka dashboard interaktif](https://tegarreskipratama.github.io/tugas2-abd-2026/)** · **[Tonton demo 4 menit 19 detik](https://tegarreskipratama.github.io/tugas2-abd-2026/#demo)** · [Unduh MP4](https://tegarreskipratama.github.io/tugas2-abd-2026/demo.mp4) · [Transkrip](docs/transkrip.md) · [Dataset publik](https://huggingface.co/datasets/dknoxon/nyc-tlc-yellow-2024-25)
+**[Buka dashboard interaktif](https://tegarreskipratama.github.io/tugas2-abd-2026/)** · **[Tonton demo 4 menit 19 detik](https://tegarreskipratama.github.io/tugas2-abd-2026/#demo)** · [Unduh MP4](https://tegarreskipratama.github.io/tugas2-abd-2026/demo.mp4) · [Transkrip](docs/transkrip.md) · **[Dataset olahan tim](https://huggingface.co/datasets/Aldela6666/lintas-kota-nyc-q1-2024)** · [Data sumber](https://huggingface.co/datasets/dknoxon/nyc-tlc-yellow-2024-25)
 
 **Kapan koordinator perlu memeriksa ketersediaan taksi?** Sepanjang Januari–Maret 2024, waktu penjemputan tersibuk di New York adalah pukul 18.00–18.59. Kamis pada jam tersebut mencatat rata-rata 8.945 perjalanan. Dashboard ini membantu perencana armada membandingkan pola itu antarwilayah dan mengukur seberapa jauh prakiraan harian bisa meleset.
 
@@ -33,6 +33,7 @@ Satu observasi sumber adalah satu perjalanan taksi kuning yang tercatat oleh [NY
 2. Pilih **Atur ulang filter**, lalu buka **Wilayah**. Bandingkan volume pada peta dengan durasi perjalanan pada grafik sebar. Coba memilih Staten Island saja untuk melihat cara aplikasi melindungi statistik kelompok kecil.
 3. Di **Uji prediksi**, bandingkan garis aktual, acuan mingguan, dan Ridge. Evaluasi selalu mencakup seluruh kota pada Maret agar kedua pendekatan dibandingkan pada tanggal yang sama.
 4. Di **Data & unduhan**, unduh CSV ringkasan harian sesuai filter. Aplikasi Streamlit juga menyediakan tombol pemeriksaan jumlah baris sumber melalui DuckDB dan `hf://`.
+5. Di halaman [Pola Mingguan](pages/1_Pola_Mingguan.py) pada Streamlit, bandingkan penjemputan Senin–Jumat dengan akhir pekan. Buka **Akurasi prediksi** untuk memeriksa galat harian pada Maret. Filter penjemputan tidak mengubah hasil evaluasi seluruh kota.
 
 ## Insight Utama
 
@@ -101,7 +102,7 @@ python -m http.server 8000 --bind 127.0.0.1 --directory public
 |---|---|
 | [Dashboard publik](https://tegarreskipratama.github.io/tugas2-abd-2026/) | GitHub Pages menyajikan filter, grafik, hasil evaluasi, CSV dan video dari data ringkas yang sama. Perhitungan eksplorasi berjalan di browser. |
 | Streamlit | Aplikasi Python berjalan secara lokal atau melalui Docker. Publikasi Community Cloud memerlukan akses pemilik GitHub. [Buka formulir deploy](https://share.streamlit.io/deploy?repository=TegarReskiPratama%2Ftugas2-abd-2026&branch=main&mainModule=app.py) dengan `main`, `app.py` dan Python 3.12. |
-| Hugging Face | Sumber publik tersedia di akun penyedia. Hasil olahan tim tersedia di [data/snapshot](data/snapshot) dan belum dipublikasikan di akun HF tim. Setelah kedua Parquet diterbitkan, isi `HF_DATASET` dengan ID repositori dataset tim. |
+| Hugging Face | [Dataset olahan tim](https://huggingface.co/datasets/Aldela6666/lintas-kota-nyc-q1-2024) memuat agregat per jam dan evaluasi harian. Di **Advanced settings → Secrets** pada Streamlit, tambahkan `HF_DATASET = "Aldela6666/lintas-kota-nyc-q1-2024"` di tingkat teratas. [Panduan data](data/README.md#evaluasi-historis-dan-distribusi) menjelaskan cara memeriksa sumber dan salinan lokal. |
 | [GitHub Actions](https://github.com/TegarReskiPratama/tugas2-abd-2026/actions) | Job `validate` memeriksa dependensi, kompilasi, lint, pytest, sintaks JavaScript dan build web. Job `publish` menerbitkan Pages setelah validasi `main` berhasil. |
 
 Perubahan berikutnya masuk lewat branch peran dan pull request ke `main`. Perbarui branch, tunggu `validate` dan minta ulasan anggota lain dari akunnya sendiri. Bukti kontribusi tersedia pada [riwayat commit](https://github.com/TegarReskiPratama/tugas2-abd-2026/commits/main/) dan [pull request](https://github.com/TegarReskiPratama/tugas2-abd-2026/pulls?q=is%3Apr+is%3Amerged). Lihat juga [tutorial pengampu](docs/tutorial_deploy.md).
