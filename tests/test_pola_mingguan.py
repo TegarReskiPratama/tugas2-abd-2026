@@ -83,3 +83,43 @@ def test_failed_remote_load_falls_back_to_local(monkeypatch):
     assert not page.exception and page.metric[1].value == "99.678,7"
     assert "salinan lokal" in page.warning[0].value
     assert any("Agregat lokal" in c.value for c in page.caption)
+
+
+def test_model_survives_incomplete_pickup_filters(monkeypatch):
+    page = open_page(monkeypatch)
+    page.radio[0].set_value("Sabtu–Minggu").run()
+
+    def check_weekend_model():
+        assert not page.exception
+        assert [t.label for t in page.tabs] == ["Penjemputan", "Akurasi prediksi"]
+        assert page.radio[0].value == "Sabtu–Minggu"
+        assert "10 hari uji" in notes(page) and "5.084,90" in notes(page)
+        assert len(page.get("plotly_chart")) == 2
+        assert not page.metric and not page.get("download_button")
+
+    page.multiselect[0].set_value([]).run()
+    check_weekend_model()
+    page.button[0].click().run()
+    assert page.radio[0].value == "Sabtu–Minggu" and len(page.metric) == 3
+    # Streamlit 1.54 mereset rentang kosong ke nilai awal pada AppTest.
+    page.date_input[0].set_value(()).run()
+    assert page.radio[0].value == "Sabtu–Minggu" and "10 hari uji" in notes(page)
+    page.date_input[0].set_value((date(2024, 2, 29),)).run()
+    check_weekend_model()
+    page.date_input[0].set_value((date(2024, 2, 29), date(2024, 3, 3))).run()
+    assert not page.exception and len(page.get("plotly_chart")) == 6
+    assert page.radio[0].value == "Sabtu–Minggu" and "10 hari uji" in notes(page)
+
+
+def test_default_chart_titles_axes_and_insights(monkeypatch):
+    page = open_page(monkeypatch)
+    charts = [json.loads(c.proto.spec) for c in page.get("plotly_chart")]
+    assert len(charts) == 6
+    assert len({c["data"][0]["type"] for c in charts}) >= 3
+    for chart in charts:
+        for axis in ("xaxis", "yaxis"):
+            assert chart["layout"][axis]["title"]["text"].strip()
+    titles = {s.value for s in page.subheader}
+    assert {"Kapan jam tersibuk?", "Hari paling ramai", "Pola per hari dan jam",
+            "Sebaran volume harian", "Metode paling akurat", "Arah kesalahan"} <= titles
+    assert notes(page).count('class="lk-insight"') >= 5
