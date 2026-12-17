@@ -48,6 +48,10 @@ Pengunduh memeriksa checksum sebelum mengganti berkas. Pipeline memproses partis
 
 TLC menerima data dari penyedia teknologi dan tidak menjamin semua isian akurat. Permintaan yang gagal mendapatkan taksi tidak tercatat. Tagihan mencakup komponen yang dilaporkan dan tidak mengukur pendapatan bersih pengemudi.
 
+## Peta wilayah
+
+[NYC Borough Boundaries](https://a841-dotweb01.nyc.gov/arcgis/rest/services/GAZETTEER/Borough_Boundaries/MapServer/0) menyediakan garis batas untuk [peta lokal](boroughs.json). Poligon disederhanakan dengan toleransi 0,00065 derajat. Bagian dengan luas kurang dari 0,000012 derajat persegi disisihkan dan koordinat dibulatkan menjadi empat desimal. Peta ini hanya untuk orientasi. Pengelompokan per wilayah memakai kamus zona TLC sehingga penyederhanaan garis pantai tidak mengubah jumlah perjalanan.
+
 ## Evaluasi historis dan distribusi
 
 Perintah `python -m src.forecast` membuat hasil [evaluasi](reports/model.json), `forecast.parquet` dan dua salinan ringkas dalam `data/snapshot/` untuk menjalankan aplikasi dari clone bersih. Kedua berkas ini bersama-sama berukuran kurang dari 100 kB. Berkas prediksi berisi `day`, `actual` (total aktual), `baseline` (nilai tujuh hari sebelumnya), dan `prediction` (Ridge) untuk tiap hari Maret. Lihat [metode dan batas evaluasi](../docs/model.md).

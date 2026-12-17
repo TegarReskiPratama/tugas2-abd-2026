@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Jelajahi 9,17 juta perjalanan taksi kuning New York pada triwulan I 2024. Temukan jam sibuk, bandingkan wilayah, dan periksa ketepatan prediksi harian.">
+  <link rel="icon" href="mark.svg"><title>Lintas Kota · Taksi New York</title>
+  <link rel="stylesheet" href="style.css"><script defer src="plotly.min.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+  <aside>
+    <a class="brand" href="./"><img src="mark.svg" width="43" height="43" alt=""><span>Lintas Kota<small>MOBILITAS PERKOTAAN</small></span></a>
+    <button id="toggle" aria-expanded="false" aria-controls="filters">Filter</button>
+    <form id="filters">
+      <h2>Filter analisis</h2>
+      <label>Mulai<input id="start" type="date" min="2024-01-01" max="2024-03-31" value="2024-01-01" required></label>
+      <label>Sampai<input id="end" type="date" min="2024-01-01" max="2024-03-31" value="2024-03-31" required></label>
+      <fieldset><legend>Wilayah asal</legend><div id="regions"></div></fieldset>
+      <label>Kelompok hari<select id="kind"><option value="all">Semua hari</option><option value="work">Senin–Jumat</option><option value="weekend">Sabtu–Minggu</option></select></label>
+      <fieldset><legend>Jam lokal New York</legend><div class="hours"><select id="first" aria-label="Jam mulai"></select><span>–</span><select id="last" aria-label="Jam akhir"></select></div></fieldset>
+      <button type="reset" class="reset">↺ &nbsp; Atur ulang filter</button>
+      <div class="source">SUMBER DATA<p>NYC Taxi &amp; Limousine Commission<br>Triwulan I 2024</p>
+        <a href="https://huggingface.co/datasets/dknoxon/nyc-tlc-yellow-2024-25">Dataset Hugging Face ↗</a></div>
+    </form>
+  </aside>
+  <main>
+    <header><div><div class="over">NEW YORK CITY &nbsp; / &nbsp; 2024</div><h1>Penjemputan taksi kuning</h1><p id="range">1 Jan – 31 Mar 2024 · Waktu lokal New York</p></div><img src="city.svg" alt="Taksi kuning di depan jembatan New York"></header>
+    <div id="error" role="status">Memuat ringkasan perjalanan…</div>
+    <div id="results" hidden>
+      <div class="kpi" id="metrics"></div><p id="coverage" class="caption"></p>
+    </div>
+    <nav aria-label="Bagian dashboard">
+      <button data-tab="overview" aria-pressed="true">Ikhtisar</button>
+      <button data-tab="places">Wilayah</button>
+      <button data-tab="forecast">Uji prediksi</button>
+      <button data-tab="details">Data &amp; unduhan</button>
+      <button data-tab="demo" class="watch">▶ &nbsp; Video demo</button>
+    </nav>
+    <section id="overview" class="panel">
+      <div class="pair">
+        <article><h3>Volume harian</h3><p>Jumlah penjemputan dan rata-rata bergerak tujuh hari kalender.</p>
+          <div class="plot" id="trend"></div><div class="note" id="peak"></div></article>
+        <article><h3>Jam tersibuk</h3><p>Total penjemputan menurut jam lokal.</p>
+          <div class="plot" id="hourly"></div><div class="note" id="peak-hour"></div></article>
+      </div>
+      <article><h3>Ritme mingguan</h3><p>Rata-rata perjalanan per kemunculan hari dan jam terpilih.</p>
+        <div class="plot" id="heat"></div><div class="note" id="peak-day"></div></article>
+    </section>
+    <section id="places" class="panel" hidden>
+      <div class="pair equal">
+        <article><h3>Peta penjemputan</h3><p>Warna gelap menandai volume lebih besar pada skala logaritmik.</p><div id="map" class="plot"></div></article>
+        <article><h3>Pangsa wilayah</h3><p>Bagian dari volume terpilih di setiap wilayah.</p><div id="areas" class="plot"></div></article>
+      </div>
+      <div id="lead" class="note"></div>
+      <article><h3>Durasi dan tagihan</h3><p>Ukuran titik mengikuti jumlah perjalanan dengan pengukuran tersedia.</p><div id="scatter" class="plot"></div><div id="longest" class="note"></div></article>
+    </section>
+    <section id="forecast" class="panel" hidden>
+      <div class="note">Evaluasi tetap untuk seluruh kota pada 1–31 Maret 2024. Filter eksplorasi tidak mengubah populasi model.</div>
+      <div class="kpi" id="scores"></div>
+      <article><h3>Prediksi satu hari ke depan</h3><p>Model dilatih pada 46 hari di Januari–Februari. Prediksi hanya menggunakan informasi yang tersedia sampai kemarin.</p>
+        <div class="plot" id="predictions"></div><div id="winner" class="note"></div></article>
+      <article><h3>Kapan model meleset?</h3><p>Prediksi Ridge dikurangi aktual. Nilai negatif berarti prediksi terlalu rendah.</p><div class="plot" id="residuals"></div><div id="worst" class="note"></div></article>
+      <p>MAE mengukur besar kesalahan rata-rata. RMSE memberi bobot lebih pada selisih besar. Keduanya dinyatakan dalam perjalanan per hari.</p>
+    </section>
+    <section id="details" class="panel" hidden><article>
+      <div class="row"><h3>Ringkasan harian</h3><button id="csv">Unduh CSV ↓</button></div>
+      <div class="tablebox"><table><thead><tr><th>Tanggal</th><th>Perjalanan</th><th>Tagihan (USD)</th><th>Durasi (menit)</th><th>Rerata 7 hari</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <p>Sumber berisi 9.554.778 catatan. Satu salinan identik dan 386.092 baris di luar kriteria disisihkan. Tagihan, durasi, dan jarak hanya dihitung untuk kelompok dengan sedikitnya sepuluh perjalanan.</p>
+      <a href="https://github.com/TegarReskiPratama/tugas2-abd-2026/blob/main/data/README.md">Baca aturan kualitas dan skema data ↗</a>
+    </article></section>
+    <section id="demo" class="panel" hidden><article>
+      <h3>Tur dashboard Streamlit</h3><p>Demo bahasa Indonesia dengan narasi sintetis dan takarir. Tegar Reski Pratama dan Aldela Kurniawati.</p>
+      <video controls preload="none" playsinline poster="poster.png"><source src="demo.mp4" type="video/mp4"><track kind="captions" src="demo.vtt" srclang="id" label="Bahasa Indonesia"></video>
+      <a href="demo.mp4" download>Unduh video MP4 ↓</a>
+    </article></section>
+    <footer>Lintas Kota &nbsp;·&nbsp; Tegar Reski Pratama &amp; Aldela Kurniawati &nbsp;·&nbsp; UMM
+      <a href="https://github.com/TegarReskiPratama/tugas2-abd-2026">Kode Streamlit di GitHub ↗</a></footer>
+    <noscript>Aktifkan JavaScript untuk menggunakan grafik dan filter.</noscript>
+  </main>
+</body></html>

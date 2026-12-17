@@ -17,3 +17,5 @@ data/tmp
 .ruff_cache
 docs
 tests
+web
+public

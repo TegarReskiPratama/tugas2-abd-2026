@@ -1,90 +1,109 @@
-# Dokumen Arsitektur & Pitch Proposal Produk Data (Phase 1)
+# Lintas Kota · Arsitektur dan proposal produk data
 
-**Mata Kuliah:** Analisis Big Data  
-**Target Check-in:** Pertemuan 10 (Diumumkan Pertemuan 8, repositori dibagikan Pertemuan 9)  
-**Nama Tim:** [Tuliskan Nama Tim]  
-**Topik / Judul Produk Data:** [Contoh: Dashboard Pemantauan Cuaca Ekstrem dan Kualitas Udara Indonesia]  
+**Analisis Big Data · Universitas Muhammadiyah Malang · Fase 1–4**
 
----
+Tegar Reski Pratama dan Aldela Kurniawati
 
-## 1. Problem Statement & Sasaran Pengguna (The Pitch)
+## 1. Masalah dan sasaran pengguna
 
-### 1.1 Latar Belakang Masalah
-*Jelaskan permasalahan nyata atau kebutuhan analisis yang ingin diselesaikan melalui dashboard analitik ini. Mengapa data besar ini perlu disajikan secara interaktif?*
+### Kapan perlu memeriksa ketersediaan armada?
 
-### 1.2 Target Pengguna (Target Audience)
-*Siapa pengguna utama produk data ini? (Misal: analis meteorologi BMKG, pemangku kebijakan bencana daerah, pelaku logistik maritim, atau masyarakat umum).*
+Seorang koordinator sif perlu memilih waktu pergantian pengemudi. Total bulanan menutupi lonjakan satu jam, sedangkan pola seluruh kota bisa didominasi satu wilayah. Membuka ulang jutaan catatan setiap kali memilih jam akan menghambat perbandingan saat rapat.
 
-### 1.3 Nilai Tambah & Wawasan Utama
-*Wawasan atau keputusan apa yang bisa diambil oleh pengguna setelah berinteraksi dengan dashboard ini?*
+**Pengguna utama** adalah perencana armada dan analis mobilitas yang mengevaluasi penjemputan taksi kuning di lima wilayah New York. Mereka dapat memilih hari dan wilayah, mencari jam sibuk, lalu memeriksa apakah prakiraan esok hari cukup andal untuk perencanaan awal.
 
----
+**Contoh keputusan.** Pada data lengkap, Kamis pukul 18.00 rata-rata mencatat 8.944,6 perjalanan. Koordinator dapat memeriksa kapasitas pada jendela tersebut, memilih Queens, lalu membandingkan durasi dan volume dengan Manhattan. Durasi yang lebih panjang dapat mengurangi jumlah perjalanan yang bisa dilayani per sif. Untuk menetapkan jumlah kendaraan, koordinator masih memerlukan data pasokan, waktu tunggu dan permintaan yang gagal dilayani.
 
-## 2. Sumber Dataset & Skala Data
+## 2. Sumber dan skala
 
-| Parameter | Keterangan |
-|-----------|------------|
-| **Nama Dataset** | [Nama Dataset, misal: BMKG Open Data / Satu Data Indonesia / E-Commerce] |
-| **Sumber Resmi** | [Tautan URL portal data] |
-| **Format Awal** | [CSV / Parquet / JSON API] |
-| **Ukuran Data** | [Minimal >500 MB atau >1 Juta Baris] |
-| **Dimensi Waktu / Temporal** | [Rentang tanggal data, misal: 2024–2026, frekuensi per menit/jam] |
-| **Fitur / Kolom Kunci** | [Sebutkan kolom-kolom analitik penting] |
+| Aspek | Spesifikasi |
+|---|---|
+| Perjalanan | [NYC TLC Yellow Taxi Trip Records](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page) melalui [Hugging Face Datasets](https://huggingface.co/datasets/dknoxon/nyc-tlc-yellow-2024-25) |
+| Skala | Tiga Parquet bulanan, 160.389.205 byte, 9.554.778 catatan awal |
+| Unit pengamatan | Satu perjalanan dengan waktu jemput dan tiba dalam jam lokal New York |
+| Periode | 1 Januari–31 Maret 2024, 91 tanggal termasuk 29 Februari |
+| Dimensi | Tanggal, jam, hari dalam minggu, wilayah asal |
+| Kolom sumber | `tpep_pickup_datetime`, `tpep_dropoff_datetime`, `PULocationID`, `trip_distance`, `total_amount` |
+| Geografi | [Kamus zona TLC](https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv) dan [batas wilayah NYC](https://a841-dotweb01.nyc.gov/arcgis/rest/services/GAZETTEER/Borough_Boundaries/MapServer/0) |
+| Hasil | 9.168.685 perjalanan, 8.648 kelompok jam dan wilayah, 31 tanggal uji |
+| Audit | [Revisi, checksum dan rekonsiliasi](../data/reports/quality.json) · [skema dan aturan](../data/README.md) |
 
----
-
-## 3. Diagram Arsitektur Data & Aliran Informasi
-
-Gambarkan alur bagaimana data mengalir dari disk mentah hingga ke antarmuka pengguna:
+## 3. Aliran data
 
 ```mermaid
 flowchart TD
-    A[Dataset Mentah >1M Baris Parquet/CSV] --> B[DuckDB In-Process Analytics Engine]
-    B -->|Filter & Agregasi Cepat| C[Polars LazyFrame Transformation]
-    C -->|Hasil Ringkas Terstruktur| D[Streamlit Caching Layer @st.cache_data]
-    D --> E[Interactive UI Controls: Sidebar Widgets & Date Pickers]
-    E --> F[Plotly Express / Altair Charts]
-    F --> G[Streamlit Community Cloud Live Web App]
-    H[HuggingFace Datasets: Parquet hasil olahan] -.->|read_parquet hf://| B
+    HF["Hugging Face · Parquet publik NYC TLC"] --> Download["Unduh per bulan dan verifikasi SHA-256"]
+    Zones["Kamus zona TLC"] --> Download
+    Download --> Raw["data/raw · hanya di komputer pengolah"]
+    Raw --> Duck["DuckDB · deduplikasi, validasi, join, agregasi"]
+    Duck --> Audit["Laporan kualitas JSON"]
+    Duck --> Hour["Polars · validasi agregat dan pemeriksaan penyamaran"]
+    Hour --> Daily["Total harian dan fitur historis"]
+    Daily --> Forecast["Ridge dan acuan mingguan · uji Maret"]
+    Hour --> Snapshot["Parquet ringkas · hourly dan forecast"]
+    Forecast --> Snapshot
+    Snapshot --> DB["DuckDB · tabel dalam memori"]
+    Remote["Opsional · Parquet tim di HF_DATASET"] -.-> DB
+    Filters["Tanggal, wilayah, hari, jam"] --> Query["Kueri berparameter dan rata-rata bergerak"]
+    DB --> Query
+    Query --> Cache["Cache hasil Streamlit"]
+    Cache --> UI["Streamlit · KPI, Plotly, CSV"]
+    Snapshot --> Build["GitHub Actions · build_pages.py"]
+    Build --> Pages["GitHub Pages · Plotly dan filter di browser"]
 ```
 
----
+Aplikasi utama memasang dua tabel DuckDB dari `data/snapshot`. Jika `HF_DATASET` menunjuk repositori olahan yang berisi kedua Parquet, DuckDB mencoba membacanya lewat `hf://`. Bila sumber jarak jauh gagal, antarmuka memperlihatkan peringatan dan kembali ke salinan lokal. Tombol audit mengambil jumlah baris dari metadata tiga partisi publik di Hugging Face secara terpisah.
 
-## 4. Rencana Pemrosesan Data & Strategi Caching
+GitHub Pages menyediakan tampilan interaktif tanpa proses Python di server. Build mengemas kolom terpilih, batas peta, skor model, pustaka Plotly dan video. Browser menghitung ulang statistik deskriptif dari agregat yang sama. Pelatihan model dan pemeriksaan sumber jarak jauh berada di luar halaman ini.
 
-### 4.1 Peran DuckDB (SQL Engine)
-- Bagaimana data dibaca? (Contoh: pembacaan langsung direktori file Parquet berpartisi temporal).
-- Operasi analitik berat apa yang didelegasikan ke DuckDB? (Contoh: `SUMMARIZE`, window function running total, agregasi bulanan/wilayah).
+## 4. Pemrosesan dan cache
 
-### 4.2 Peran Polars (Transformasi Data)
-- Operasi apa yang dilakukan di Polars? (Contoh: pembuatan fitur lag, moving average, dekomposisi temporal, atau pivoting).
+### Pengolahan di luar aplikasi
 
-### 4.3 Strategi Optimasi Memori & Caching Streamlit
-- Bagaimana mencegah aplikasi reload lambat saat pengguna mengubah filter? (Gunakan `@st.cache_data` pada fungsi kueri berat).
-- Streamlit Community Cloud gratis hanya menyediakan memori sekitar 1 GB untuk satu aplikasi. Jangan memuat dataset mentah 1 juta baris ke memori Streamlit; simpan Parquet hasil olahan di HuggingFace Datasets dan biarkan DuckDB mengirim hasil ringkas saja.
+1. `scripts/unduh_data.py` memeriksa SHA-256 sumber dan kamus zona. Pengulangan melewati berkas yang cocok.
+2. `src/pipeline.py` memproses satu bulan per iterasi. DuckDB memakai tiga thread, batas memori mesin 950 MB dan direktori sementara di disk. Pemilahan waktu, jarak, biaya, duplikasi dan zona dilakukan sebelum agregasi. Setiap baris yang ditolak mendapat satu alasan.
+3. Pada kombinasi tanggal, jam dan wilayah berisi kurang dari sepuluh perjalanan, DuckDB mengganti jumlah sen, jarak dan detik dengan null. Polars memeriksa aturan itu, keunikan kunci dan kelengkapan kalender. Volume tetap tersedia.
+4. `src/forecast.py` membentuk fitur historis dari total harian dengan Polars. Riwayat dua minggu mendahului 46 tanggal latih dan 31 tanggal uji. Hanya data latih yang menentukan skala dan koefisien Ridge. [Dokumen evaluasi](model.md) menjelaskan acuan, galat dan batas pemakaian.
 
----
+### Kueri aplikasi
 
-## 5. Rencana Tampilan Dashboard (Wireframe & Fitur UI)
+`src/queries.py` menggunakan dua thread dan batas memori DuckDB 200 MB. Setiap panggilan memiliki kursor dan tabel sementara sendiri. Nilai filter diikat dengan parameter SQL. Kalender memasukkan tanggal terpilih dengan nol penjemputan. Polars menghitung rata-rata bergerak pada tanggal terpilih dalam tujuh hari kalender terakhir. Peta panas membagi volume setiap sel dengan jumlah kemunculan hari tersebut dalam rentang.
 
-1. **Header & Key Metrics KPI:**
-   - 4 Kartu metrik ringkasan (Total data, rata-rata, rekor ekstrem, tren persentase).
-2. **Filter Interaktif (Sidebar):**
-   - Pemilihan stasiun/wilayah, slider rentang tanggal, filter kategori.
-3. **Panel Visualisasi Utama:**
-   - **Tab 1 — Tren Temporal:** Line chart interaktif dengan range slider dan moving average.
-   - **Tab 2 — Analisis Distribusi & Anomali:** Box plot dan deteksi pencilan.
-   - **Tab 3 — Peta Wilayah / Spasial:** Choropleth map sebaran provinsi atau scatter map koordinat stasiun.
-   - **Tab 4 — Tabel Data Detail:** Tampilan cuplikan data terfilter dengan opsi download ringkasan CSV.
+| Objek Streamlit | Masa simpan | Alasan |
+|---|---|---|
+| `st.cache_resource` pada koneksi | 6 jam | Memuat dua Parquet sekali per sumber dan menggunakan kursor terpisah |
+| `st.cache_data` pada agregasi | 1 jam, paling banyak 64 kombinasi | Mempercepat pilihan yang berulang dan membatasi pertumbuhan cache |
+| `st.cache_data` pada evaluasi | 1 jam | Hasil model tetap untuk seluruh kota |
+| `st.cache_data` pada audit sumber | 24 jam | Membatasi permintaan ke metadata jarak jauh |
 
----
+## 5. Rancangan layar dan interaksi
 
-## 6. Pembagian Tugas & Tanggung Jawab Anggota Tim
+```text
+┌─────────────────────┬───────────────────────────────────────────────────┐
+│ Filter analisis     │ Penjemputan taksi kuning · periode dan wilayah    │
+│ Tanggal             ├────────────┬────────────┬────────────┬────────────┤
+│ Wilayah asal        │ Perjalanan │ Tagihan    │ Durasi     │ Jarak      │
+│ Kelompok hari       ├────────────┴────────────┴────────────┴────────────┤
+│ Rentang jam         │ Ikhtisar   Wilayah   Uji prediksi   Data & unduhan│
+│ Atur ulang          ├──────────────────────────────┬────────────────────┤
+│                     │ Volume harian dan rerata     │ Jam tersibuk       │
+│ Sumber dan periode  ├──────────────────────────────┴────────────────────┤
+│                     │ Ritme mingguan dan penjelasan puncak              │
+└─────────────────────┴───────────────────────────────────────────────────┘
+```
 
-Setiap anggota memegang satu peran, dan nilai perorangan dihitung dari rubrik peran tersebut (lihat bagian **Penilaian** di `README.md`).
+- **Ikhtisar** menampilkan kurva harian, diagram batang per jam dan peta panas hari × jam.
+- **Wilayah** membandingkan peta, pangsa dan hubungan antara durasi dan tagihan. Area tanpa pengukuran tidak diberi titik nol.
+- **Uji prediksi** membandingkan aktual dengan dua prakiraan dan menunjukkan galat bertanda. Tab menjelaskan cakupan Maret yang tetap.
+- **Data & unduhan** menyajikan tabel dan CSV harian sesuai filter. Aplikasi Streamlit juga memeriksa skala sumber di Hugging Face.
 
-| Anggota Tim | Peran | Tanggung Jawab Utama di Phase 1 - 4 |
-|-------------|-------|-------------------------------------|
-| Mahasiswa 1 | Data Backend | Pengunduhan dan pembersihan data, Parquet di HuggingFace Datasets, `src/queries.py`, test di `tests/` |
-| Mahasiswa 2 | Aplikasi Frontend | `app.py`: filter, visualisasi Plotly, caching, narasi insight |
-| Mahasiswa 3 | Repo & Deploy Maintainer | Branch protection dan review PR, GitHub Actions, Dockerfile, deploy ke Streamlit Community Cloud, README |
+Rentang belum lengkap, pilihan tanpa hasil dan statistik yang dilindungi masing-masing memiliki pesan berbeda. Lihat [tampilan aplikasi](dashboard.png) dan [video](https://tegarreskipratama.github.io/tugas2-abd-2026/#demo).
+
+## 6. Pembagian tanggung jawab
+
+| Anggota | Peran | Tanggung jawab |
+|---|---|---|
+| Tegar Reski Pratama | Data Backend serta Repo & Deploy Maintainer | Sumber, kualitas, kueri, evaluasi, pengujian, Docker, CI, publikasi, dan dokumentasi rilis |
+| Aldela Kurniawati | Aplikasi Frontend | Tata letak Streamlit, filter, grafik, narasi, aksesibilitas dan uji pengalaman pengguna |
+
+Tabel ini memuat pembagian peran. Bukti pelaksanaan mengikuti [commit](https://github.com/TegarReskiPratama/tugas2-abd-2026/commits/main/) dan [ulasan pull request](https://github.com/TegarReskiPratama/tugas2-abd-2026/pulls?q=is%3Apr+is%3Amerged) dari akun masing-masing. Setiap anggota perlu meninjau perubahan rekan sebelum penggabungan berikutnya.

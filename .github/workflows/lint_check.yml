@@ -25,7 +25,31 @@ jobs:
           cache-dependency-path: "requirements*.txt"
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m pip check
-      - run: python -m compileall -q src app.py tests
-      - run: ruff check src app.py tests --select=E9,F63,F7,F82
+      - run: python -m compileall -q src scripts app.py tests
+      - run: ruff check src scripts app.py tests --select=E9,F63,F7,F82
       - run: python -m pytest -q
       - run: test -s docs/architecture.md && test -s identitas.md
+      - run: node --check web/app.js
+      - run: python scripts/build_pages.py
+      - name: Kemas dashboard dan video untuk GitHub Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  publish:
+    needs: validate
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Terbitkan GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

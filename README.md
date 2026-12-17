@@ -1,247 +1,125 @@
-# Tugas 2: Data Product — Dashboard Analitik Interaktif
+# Lintas Kota · Penjemputan taksi kuning di New York
 
-Template repositori tim untuk **Tugas 2** mata kuliah **Analisis Big Data** (S1 Teknik Informatika / Sistem Informasi).
+[![Validasi](https://github.com/TegarReskiPratama/tugas2-abd-2026/actions/workflows/lint_check.yml/badge.svg?branch=main)](https://github.com/TegarReskiPratama/tugas2-abd-2026/actions/workflows/lint_check.yml)
 
----
+**[Buka dashboard interaktif](https://tegarreskipratama.github.io/tugas2-abd-2026/)** · **[Tonton demo 4 menit 19 detik](https://tegarreskipratama.github.io/tugas2-abd-2026/#demo)** · [Unduh MP4](https://tegarreskipratama.github.io/tugas2-abd-2026/demo.mp4) · [Transkrip](docs/transkrip.md) · [Dataset publik](https://huggingface.co/datasets/dknoxon/nyc-tlc-yellow-2024-25)
 
-## Informasi Umum
+**Kapan koordinator perlu memeriksa ketersediaan taksi?** Sepanjang Januari–Maret 2024, waktu penjemputan tersibuk di New York adalah pukul 18.00–18.59. Kamis pada jam tersebut mencatat rata-rata 8.945 perjalanan. Dashboard ini membantu perencana armada membandingkan pola itu antarwilayah dan mengukur seberapa jauh prakiraan harian bisa meleset.
 
-| Parameter | Keterangan |
-|-----------|------------|
-| **Tipe Tugas** | Kelompok (2–3 Mahasiswa) |
-| **Diumumkan** | Pertemuan 8 (Phase 1); repositori dibagikan Pertemuan 9 |
-| **Platform Pengumpulan** | GitHub (fork dari [`UMM-GURU/tugas2-abd-2026`](https://github.com/UMM-GURU/tugas2-abd-2026)) & Streamlit Community Cloud |
-| **Bobot Penilaian** | 30% dari Nilai Akhir Mata Kuliah (Sub-CPMK 3 dan 4) |
-| **Deadline Final** | Minggu 14 |
+[![Tampilan Streamlit dengan periode, empat indikator, tren harian dan distribusi jam](docs/dashboard.png)](https://tegarreskipratama.github.io/tugas2-abd-2026/)
 
----
+## Tim dan ruang lingkup
 
-## Jenis Data
+[Tugas 2 Analisis Big Data](https://github.com/UMM-GURU/tugas2-abd-2026) · Universitas Muhammadiyah Malang · [Identitas](identitas.md) · [Proposal dan arsitektur](docs/architecture.md)
 
-- Data **tabular** (CSV/Parquet), minimal >1 juta baris atau >500 MB, dengan kolom waktu dan kategori/wilayah.
-- Data **teks** (ulasan, tweet, berita) boleh, asalkan tiap baris punya metadata (waktu, kategori/wilayah) dan dihitung per dokumen.
-- Pemrosesan NLP (sentimen, topik, kata kunci) dilakukan **offline**; dashboard hanya membaca hasilnya dalam Parquet.
-- Korpus teks murni tanpa metadata **tidak diterima**.
+| Nama | NIM | GitHub | Peran |
+|---|---|---|---|
+| Tegar Reski Pratama | 202310370311215 | [@TegarReskiPratama](https://github.com/TegarReskiPratama) | Data Backend dan Repo & Deploy Maintainer |
+| Aldela Kurniawati | 202310370311209 | [@aldela5612](https://github.com/aldela5612) | Aplikasi Frontend |
 
----
+Satu observasi sumber adalah satu perjalanan taksi kuning yang tercatat oleh [NYC Taxi & Limousine Commission](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page). Tiga partisi Parquet di [Hugging Face](https://huggingface.co/datasets/dknoxon/nyc-tlc-yellow-2024-25/tree/952bf70ac969c75e7d4682fe778ef0231764b9ae/year%3D2024) berisi **9.554.778 baris** dengan ukuran total **160.389.205 byte**. Setelah satu duplikat persis dan 386.092 baris di luar kriteria disisihkan, tersisa **9.168.685 perjalanan** pada 91 tanggal di lima wilayah. Batas waktu mengikuti jam lokal New York.
 
-## Tahapan Milestone Pengerjaan (Incremental Milestones)
+| Berkas | Kegunaan |
+|---|---|
+| [Panduan data](data/README.md) dan [laporan kualitas](data/reports/quality.json) | Perolehan, checksum, kriteria seleksi, skema dan rekonsiliasi |
+| [Agregat per jam](data/snapshot/hourly.parquet) | 8.648 kelompok tanggal, jam dan wilayah |
+| [Prediksi harian](data/snapshot/forecast.parquet) dan [metrik](data/reports/model.json) | Aktual, prakiraan dan evaluasi Maret |
+| [Pipeline](src/pipeline.py), [model](src/forecast.py) dan [kueri](src/queries.py) | Pemrosesan DuckDB dan Polars, pemodelan serta filter berparameter |
+| [Aplikasi Streamlit](app.py), [versi web](web) dan [pengujian](tests) | Tampilan interaktif, ekspor dan pemeriksaan otomatis |
 
-| Fase | Diberikan | Target Check-in | Deliverable Utama |
-|------|:---------:|:---------------:|-------------------|
-| **Phase 1: Pitch dan Architecture** | Pertemuan 8 | Pertemuan 10 | Pembentukan tim, fork repositori dan pengisian `identitas.md`, pengajuan proposal topik dan skema arsitektur data di `docs/architecture.md`. |
-| **Phase 2: Data Pipeline dan Query Engine** | Pertemuan 10 | Pertemuan 11 | Integrasi DuckDB/Polars backend, skrip ekstraksi data dan caching efisien siap dihubungkan ke Streamlit. |
-| **Phase 3: Streamlit UI dan Deploy** | Pertemuan 11 | Pertemuan 12 | Prototype dashboard live di Streamlit Community Cloud, CI hijau di GitHub Actions, pengujian interaktivitas widget dan chart Plotly. |
-| **Final Release dan Presentasi** | Pertemuan 12 | Minggu 14 | Final deployment production, video demo 3–5 menit, penyelesaian laporan `README.md`. Presentasi tim bergiliran mulai Minggu 12/13, selesai paling lambat Minggu 14. |
+## Menjelajahi dashboard
 
----
-
-## Persiapan GitHub
-
-### 1. Fork Repositori Tugas (oleh satu anggota)
-
-Anggota yang berperan **Repo & Deploy Maintainer** melakukan fork repositori berikut ke akun GitHub-nya. Di repo milik akun pribadi, hanya pemilik yang bisa mengatur *Settings* (branch protection, GitHub Actions), jadi pemilik fork sebaiknya sekaligus Maintainer:
-
-https://github.com/UMM-GURU/tugas2-abd-2026
-
-1. Login ke GitHub dan buka repositori di atas.
-2. Klik tombol **Fork** di pojok kanan atas.
-3. Hasil fork akan berada di `https://github.com/USERNAME-MAINTAINER/tugas2-abd-2026`.
-
-### 2. Tambahkan Anggota Lain sebagai Collaborator
-
-Pada repositori hasil fork, buka **Settings → Collaborators → Add people**, lalu undang akun GitHub anggota lain. Setiap anggota wajib menerima undangan tersebut agar dapat melakukan push.
-
-### 3. Clone Repositori
-
-Setiap anggota melakukan clone repositori hasil fork milik ketua:
-
-```bash
-git clone https://github.com/USERNAME-MAINTAINER/tugas2-abd-2026.git
-cd tugas2-abd-2026
-```
-
-### 4. Isi `identitas.md`
-
-Isi nama, NIM, dan akun GitHub seluruh anggota pada file [`identitas.md`](identitas.md), lalu commit dan push sebagai commit pertama kelompok:
-
-```bash
-git add identitas.md
-git commit -m "Isi identitas kelompok"
-git push origin main
-```
-
-Kontribusi setiap anggota dinilai dari riwayat commit, jadi pastikan akun GitHub yang dicantumkan sama dengan akun yang digunakan untuk commit.
-
----
-
-## Anggota Kelompok dan Peran
-
-Identitas lengkap (nama, NIM, akun GitHub, peran) dicantumkan di [`identitas.md`](identitas.md). Setiap anggota memegang **satu peran**, dan peran itulah dasar nilai perorangan (lihat [Penilaian](#penilaian)).
-
-| No | Nama | Peran | Wilayah Kerja Utama |
-|:--:|------|-------|---------------------|
-| 1 | [Nama Mahasiswa 1] | **Data Backend** | `src/`, `tests/`, `data/README.md`, dataset di HuggingFace Datasets |
-| 2 | [Nama Mahasiswa 2] | **Aplikasi Frontend** | `app.py`, `pages/` (jika ada), `.streamlit/config.toml` |
-| 3 | [Nama Mahasiswa 3] | **Repo & Deploy Maintainer** | `.github/`, `Dockerfile`, `requirements.txt`, `README.md`, pengaturan repo dan Streamlit Community Cloud |
-
-Kelompok 2 orang: salah satu anggota merangkap **Repo & Deploy Maintainer**.
-
----
-
-## Tautan Produk Data
-
-- **Live Dashboard (Streamlit Community Cloud):** `https://[nama-app].streamlit.app`
-- **Dataset Olahan (HuggingFace Datasets):** `https://huggingface.co/datasets/[username_hf]/[nama_dataset]`
-- **Video Demo (3–5 Menit):** `https://youtu.be/[video_id]` atau Google Drive Link
-
----
-
-## Prasyarat dan Menjalankan Dashboard Secara Lokal
-
-### 1. Menjalankan Langsung dengan Python (Lokal)
-```bash
-pip install -r requirements.txt
-streamlit run app.py
-```
-Akses dashboard di browser melalui: `http://localhost:8501`
-
-### 2. Menjalankan di Lingkungan Docker (bukti reprodusibilitas)
-```bash
-docker build -t bigdata-dashboard .
-docker run -p 8501:8501 bigdata-dashboard
-```
-
----
-
-## Deploy dan CI/CD
-
-Langkah lengkap ada di **[`docs/tutorial_deploy.md`](docs/tutorial_deploy.md)**. Ringkasnya:
-
-```text
-branch fitur ──PR──▶ GitHub Actions (lint + test) ──lolos + review──▶ merge ke main ──▶ Streamlit Community Cloud deploy otomatis
-                                                                                          │
-                                         dataset olahan (Parquet) di HuggingFace Datasets ┘  dibaca lewat hf://
-```
-
-Streamlit Community Cloud **tidak memakai Docker**: environment dibangun dari `requirements.txt` (dan `packages.txt` untuk paket sistem). `Dockerfile` tetap dipertahankan untuk menjalankan dashboard secara lokal dan dinilai sebagai bukti reprodusibilitas.
-
----
-
-## Struktur Folder Repositori
-
-```text
-.
-├── .github/
-│   ├── scripts/
-│   │   └── bangunkan_app.py     # Membuka dashboard agar tidak tidur (dipakai jaga_app_aktif.yml)
-│   └── workflows/
-│       ├── lint_check.yml       # CI GitHub Actions: compile, lint, test
-│       └── jaga_app_aktif.yml   # Cron setiap 6 jam: jaga dashboard Streamlit tetap aktif
-├── data/
-│   └── README.md                # Petunjuk pengunduhan dataset besar
-├── docs/
-│   ├── architecture.md          # Dokumen Pitch & Arsitektur Data Product (Phase 1)
-│   └── tutorial_deploy.md       # Tutorial deploy & CI/CD (Phase 3)
-├── src/
-│   └── queries.py               # Modul kueri DuckDB dan transformasi Polars
-├── tests/
-│   └── test_queries.py          # Test otomatis (pytest), dijalankan CI
-├── app.py                       # Skrip utama aplikasi Streamlit
-├── Dockerfile                   # Container untuk menjalankan lokal (bukan untuk deploy)
-├── identitas.md                 # Nama, NIM, akun GitHub, dan peran anggota
-├── requirements.txt             # Daftar pustaka Python (juga dipakai Streamlit Community Cloud)
-└── README.md                    # Laporan utama proyek tim
-```
-
----
+1. Di **Ikhtisar**, pilih tanggal, wilayah asal, kelompok hari, dan jam. Empat kartu merangkum jumlah perjalanan, tagihan, durasi, dan jarak. Coba **Sabtu–Minggu** untuk melihat 2.591.645 perjalanan.
+2. Pilih **Atur ulang filter**, lalu buka **Wilayah**. Bandingkan volume pada peta dengan durasi perjalanan pada grafik sebar. Coba memilih Staten Island saja untuk melihat cara aplikasi melindungi statistik kelompok kecil.
+3. Di **Uji prediksi**, bandingkan garis aktual, acuan mingguan, dan Ridge. Evaluasi selalu mencakup seluruh kota pada Maret agar kedua pendekatan dibandingkan pada tanggal yang sama.
+4. Di **Data & unduhan**, unduh CSV ringkasan harian sesuai filter. Aplikasi Streamlit juga menyediakan tombol pemeriksaan jumlah baris sumber melalui DuckDB dan `hf://`.
 
 ## Insight Utama
 
-Tuliskan minimal 5 temuan yang didukung data dari dashboard (satu butir per temuan, sebutkan angka/grafiknya).
+Angka berikut menggunakan seluruh periode dan wilayah kecuali jika ada pilihan yang disebutkan.
 
-1. [Isi insight 1]
+1. **Puncak harian hampir dua kali lipat dibanding hari terendah.** Grafik *Volume harian* menunjukkan 130.641 perjalanan pada 9 Maret dan 64.656 pada 7 Januari. Pada 14 Maret tercatat 130.637 perjalanan, hanya empat lebih sedikit dari puncak. Perencana perlu memeriksa beberapa hari sibuk sebelum menentukan kapasitas.
+2. **Satu dari lima penjemputan terjadi pada pukul 17.00–19.59.** Grafik *Jam tersibuk* mencatat 1.884.859 perjalanan dalam tiga jam itu (20,56%). Jam 18.00 sendiri menyumbang 664.905 (7,25%). Pergantian sif pada rentang tersebut perlu mempertimbangkan berapa kendaraan yang tetap tersedia.
+3. **Kamis dan Senin memiliki pola berbeda.** Ringkasan harian menunjukkan rata-rata 114.254 penjemputan pada Kamis dan 83.590 pada Senin, selisih 36,7%. Sel tertinggi pada *Ritme mingguan* adalah Kamis pukul 18.00 dengan rata-rata 8.944,6 penjemputan. Satu jadwal seragam untuk seluruh hari kerja dapat melewatkan variasi ini.
+4. **Manhattan mendominasi angka kota.** Grafik *Pangsa wilayah* menempatkan Manhattan di posisi pertama dengan 8.277.908 perjalanan (90,28%). Queens berada di urutan kedua dengan 782.973 (8,54%). Gunakan filter wilayah sebelum menerapkan pola kota untuk merencanakan satu area.
+5. **Perjalanan dari Queens rata-rata lebih lama dan lebih mahal.** Pada grafik *Durasi dan tagihan*, rata-rata Queens adalah 34,4 menit dan US$72,63, sedangkan Manhattan 13,5 menit dan US$23,04. Perhitungan memakai perjalanan dengan pengukuran tersedia. Data agregat ini belum menjelaskan penyebab perbedaan tarif.
+6. **Acuan mingguan unggul dalam uji Maret.** Pada *Uji prediksi*, MAE acuan mingguan 5.425,77 perjalanan per hari, sekitar 19,6% lebih rendah daripada MAE Ridge 6.748,71. Pada 9 Maret keduanya memperkirakan terlalu rendah. Grafik galat menunjukkan kekurangan prediksi Ridge sebesar 21.893 perjalanan. Sisakan ruang untuk lonjakan yang tidak ditangkap pola mingguan.
 
----
+## Metode dan evaluasi
+
+DuckDB memproses satu partisi per bulan dengan ruang kerja sementara di disk. Polars memeriksa kunci dan kalender, menghitung rata-rata bergerak, serta membentuk fitur historis. Streamlit menggunakan dua Parquet ringkas berukuran total kurang dari 100 kB. Koneksi disimpan selama enam jam dan hasil kueri selama satu jam untuk paling banyak 64 kombinasi filter. Delapan grafik Plotly menyajikan tren, distribusi jam, peta panas, peta geografis, pangsa, sebaran, prediksi dan galat.
+
+Perkiraan dibuat untuk satu hari ke depan. Setelah 14 hari awal untuk riwayat, model dilatih pada 46 tanggal (15 Januari–29 Februari). Model diuji pada 31 hari Maret tanpa pengacakan. Fitur pada hari prediksi hanya memakai informasi yang tersedia sampai sehari sebelumnya. [Rincian evaluasi](docs/model.md) menjelaskan simulasi dan keterbatasan.
+
+| Metode | MAE, perjalanan per hari | RMSE, perjalanan per hari |
+|---|---:|---:|
+| Hari yang sama minggu lalu | **5.425,77** | **7.196,81** |
+| Regresi Ridge | 6.748,71 | 8.547,71 |
+
+MAE menunjukkan besar kesalahan rata-rata. RMSE memberi bobot lebih besar pada kesalahan ekstrem. Pengujian satu bulan belum mewakili siklus tahunan. Data penjemputan juga tidak mengukur permintaan yang gagal terlayani, jumlah pengemudi yang tersedia, atau pendapatan bersih.
+
+## Menjalankan secara lokal
+
+Gunakan Python 3.12 dalam lingkungan virtual aktif. Salinan agregat sudah tersedia di repositori sehingga aplikasi bisa langsung dijalankan setelah instalasi.
+
+```bash
+git clone https://github.com/TegarReskiPratama/tugas2-abd-2026.git
+cd tugas2-abd-2026
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+Untuk Docker, jalankan dari akar repositori saat port 8501 tersedia.
+
+```bash
+docker build -t lintas-kota-abd:1.0 .
+docker run --rm -p 127.0.0.1:8501:8501 --memory 1g lintas-kota-abd:1.0
+```
+
+Buka [dashboard lokal](http://localhost:8501) atau [periksa kesehatan server](http://localhost:8501/_stcore/health). Kontainer memakai pengguna non-root. Dataset mentah, berkas rahasia dan video dikecualikan dari konteks build.
+
+### Reproduksi analisis dan pengujian
+
+```bash
+python -m pip install -r requirements-dev.txt
+python scripts/unduh_data.py
+python -m src.pipeline
+python -m src.forecast
+python -m pytest -q
+```
+
+Dua perintah terakhir di bawah ini membangun dan menjalankan versi web lokal dengan Plotly yang disertakan dalam hasil build.
+
+```bash
+python scripts/build_pages.py
+python -m http.server 8000 --bind 127.0.0.1 --directory public
+```
+
+## Publikasi dan CI/CD
+
+| Komponen | Status dan konfigurasi |
+|---|---|
+| [Dashboard publik](https://tegarreskipratama.github.io/tugas2-abd-2026/) | GitHub Pages menyajikan filter, grafik, hasil evaluasi, CSV dan video dari data ringkas yang sama. Perhitungan eksplorasi berjalan di browser. |
+| Streamlit | Aplikasi Python berjalan secara lokal atau melalui Docker. Publikasi Community Cloud memerlukan akses pemilik GitHub. [Buka formulir deploy](https://share.streamlit.io/deploy?repository=TegarReskiPratama%2Ftugas2-abd-2026&branch=main&mainModule=app.py) dengan `main`, `app.py` dan Python 3.12. |
+| Hugging Face | Sumber publik tersedia di akun penyedia. Hasil olahan tim tersedia di [data/snapshot](data/snapshot) dan belum dipublikasikan di akun HF tim. Setelah kedua Parquet diterbitkan, isi `HF_DATASET` dengan ID repositori dataset tim. |
+| [GitHub Actions](https://github.com/TegarReskiPratama/tugas2-abd-2026/actions) | Job `validate` memeriksa dependensi, kompilasi, lint, pytest, sintaks JavaScript dan build web. Job `publish` menerbitkan Pages setelah validasi `main` berhasil. |
+
+Perubahan berikutnya masuk lewat branch peran dan pull request ke `main`. Perbarui branch, tunggu `validate` dan minta ulasan anggota lain dari akunnya sendiri. Bukti kontribusi tersedia pada [riwayat commit](https://github.com/TegarReskiPratama/tugas2-abd-2026/commits/main/) dan [pull request](https://github.com/TegarReskiPratama/tugas2-abd-2026/pulls?q=is%3Apr+is%3Amerged). Lihat juga [tutorial pengampu](docs/tutorial_deploy.md).
+
+Setelah URL Streamlit Community Cloud tersedia, variabel Actions `STREAMLIT_URL` mengaktifkan pemeriksaan enam jam sekali. Untuk alternatif Render, gunakan runtime Docker, port dari `PORT` dan pemeriksaan `/_stcore/health`. Variabel `RENDER_URL` mengaktifkan [pemeriksaan 15 menit](.github/workflows/render_health.yml). Tanpa URL yang sesuai, job terkait dilewati.
 
 ## Etika Data dan UU PDP
 
-Jelaskan apakah dataset memuat data pribadi (UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi), risiko yang mungkin muncul dari dashboard, dan cara tim melindunginya (misalnya anonimisasi, agregasi per wilayah, tidak menampilkan baris individu).
+[UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi](https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022) menjadi acuan untuk menilai kemungkinan identifikasi langsung maupun tidak langsung. Kolom analisis tidak memuat nama atau nomor identitas penumpang. Namun, waktu tepat, zona, rute, jarak dan jumlah pembayaran dapat dikaitkan dengan informasi lain untuk mengenali seseorang, khususnya pada perjalanan yang jarang terjadi.
 
-[Isi pembahasan etika data]
-
----
-
-## Penilaian
-
-Tugas 2 menghasilkan **dua nilai per mahasiswa**: **Sub-CPMK 3** (analitik skala besar, model, dan evaluasi) dan **Sub-CPMK 4** (data app, deployment, Docker, dan etika data). Setiap nilai dihitung dari tiga komponen:
-
-| Komponen | Bobot | Dinilai dari |
-|----------|:-----:|--------------|
-| **Produk tim** | 40% | Sama untuk semua anggota |
-| **Peran perorangan** | 50% | Rubrik sesuai peran di `identitas.md`, hanya dari commit dan PR milik sendiri |
-| **Pemahaman perorangan** | 10% | Tanya jawab saat presentasi tentang bagian yang dikerjakan sendiri |
-
-Setiap kriteria dimulai dari 100 dan dikurangi dengan alasan tertulis, seperti Tugas 1. Bobot di tabel berikut adalah bobot di dalam Sub-CPMK yang sama.
-
-### Produk Tim (40%)
-
-| Kriteria | Sub-CPMK | Bobot | Yang dinilai |
-|----------|:--------:|:-----:|--------------|
-| Skala data | 3 | 50% | Dataset > 1 juta baris atau > 500 MB, terverifikasi lewat tautan HF Datasets |
-| Relevansi & insight | 3 | 50% | `docs/architecture.md` terisi; minimal 5 butir di bagian **Insight Utama** |
-| Dashboard live & berfungsi | 4 | 40% | URL `*.streamlit.app` di README bisa dibuka; semua filter dan grafik berjalan saat demo |
-| Video demo & presentasi | 4 | 35% | Video 3–5 menit (tautan di README); presentasi tim runtut dan tepat waktu |
-| Etika data & UU PDP | 4 | 25% | Bagian **Etika Data dan UU PDP** di README: risiko data pribadi dan cara melindunginya |
-
-### Rubrik Peran (50%)
-
-Bukti diambil dari **commit dan pull request akun GitHub Anda sendiri**: baris yang Anda tulis (dilihat dengan `git blame`) di wilayah peran Anda. Pekerjaan anggota lain di wilayah peran Anda tidak dihitung untuk Anda; membantu peran lain boleh, tetapi tidak menggantikan pekerjaan di peran sendiri.
-
-**Data Backend** — wilayah: `src/`, `tests/`, `scripts/`, `notebooks/`, `data/README.md`
-
-| Kriteria | Sub-CPMK | Bobot | Yang dinilai |
-|----------|:--------:|:-----:|--------------|
-| Pipeline data skala besar | 3 | 40% | Skrip unduh dan pembersihan yang bisa dijalankan ulang; DuckDB/Polars (bukan Pandas); pemrosesan out-of-core; output Parquet; data besar tidak di-commit |
-| Analitik lanjutan & evaluasi model | 3 | 35% | Minimal satu analitik lanjutan (ML, NLP/sentimen, forecasting, clustering, atau deteksi anomali) dengan data latih/uji, metrik evaluasi (F1, RMSE, AUC, dll.), dan strategi hemat memori |
-| Kualitas data & test | 3 | 25% | Aturan validasi dan penanganan null/duplikat; minimal 3 test sendiri di `tests/` |
-| Query engine untuk dashboard | 4 | 60% | `src/queries.py` dipakai `app.py`: kueri berparameter (`?`), agregasi di DuckDB, data dibaca dari HF Datasets (`hf://`) |
-| Dokumentasi & publikasi data | 4 | 40% | `data/README.md` diisi sendiri; Parquet olahan dipublikasikan di HuggingFace Datasets |
-
-**Aplikasi Frontend** — wilayah: `app.py`, `pages/`, `.streamlit/config.toml`
-
-| Kriteria | Sub-CPMK | Bobot | Yang dinilai |
-|----------|:--------:|:-----:|--------------|
-| Analisis & narasi insight | 3 | 100% | Minimal 5 narasi insight di dashboard yang menjelaskan grafik dan hasil model |
-| Interaktivitas | 4 | 30% | Minimal 3 widget filter; hasil kosong ditangani dengan pesan, bukan error |
-| Visualisasi | 4 | 35% | Minimal 6 grafik Plotly/Altair, minimal 3 jenis, dengan judul dan label sumbu |
-| Performa & caching | 4 | 20% | `@st.cache_data`/`@st.cache_resource`; data mentah tidak dibaca langsung di aplikasi |
-| Tata letak & KPI | 4 | 15% | Kartu KPI (`st.metric`), tab/kolom, filter di sidebar |
-
-**Repo & Deploy Maintainer** — wilayah: `.github/`, `Dockerfile`, `requirements.txt`, `packages.txt`, `README.md`
-
-| Kriteria | Sub-CPMK | Bobot | Yang dinilai |
-|----------|:--------:|:-----:|--------------|
-| Reprodusibilitas & pengujian otomatis | 3 | 100% | `requirements.txt` dengan versi; CI menjalankan `pytest` dan hijau di `main`; README menjelaskan cara menjalankan |
-| Alur kerja Git & pull request | 4 | 35% | Branch protection + status check wajib di `main`; minimal 5 PR di-merge, mayoritas di-review anggota lain; pesan commit bermakna |
-| Deploy & Docker | 4 | 40% | Aplikasi live dari `main` di Streamlit Community Cloud; tidak ada token/rahasia di repo; `Dockerfile` menjalankan Streamlit |
-| Dokumentasi & rilis | 4 | 25% | README tanpa isian template, AI disclosure terisi, rilis/tag `v1.0` |
-
-Kelompok 2 orang: anggota yang merangkap Maintainer dinilai dengan rata-rata rubrik kedua perannya. Mahasiswa yang mengerjakan sendiri memegang ketiga peran.
-
-### Aturan Kontribusi
-
-- Anggota **tanpa commit sendiri** di wilayah perannya mendapat nilai peran 0.
-- Kerjakan bertahap: commit sendiri yang hanya tersebar di kurang dari 3 hari mengurangi nilai peran 10 poin.
-- Akun GitHub di `identitas.md` harus sama dengan akun yang dipakai untuk commit, karena kontribusi dihitung dari riwayat commit. Pastikan email commit terhubung ke akun GitHub (*Settings → Emails*).
-- Baris `identitas.md` yang belum diisi nama dan NIM mengurangi 10 poin di tiap Sub-CPMK.
-
----
+- **Pembatasan tujuan.** Produk membantu perencanaan kapasitas agregat. Hindari pelacakan individu dan penilaian pengemudi dari data ini.
+- **Minimisasi.** Aplikasi hanya menyajikan volume per jam dan wilayah, serta statistik ringkas. Catatan perjalanan, waktu persis dan zona tujuan tidak ikut diterbitkan dalam data olahan maupun CSV.
+- **Kelompok kecil.** Untuk kelompok dengan kurang dari sepuluh perjalanan, statistik uang, waktu dan jarak dikosongkan sebelum publikasi. Volume tetap dihitung. Rata-rata menggunakan 9.162.903 perjalanan terukur, sementara 5.782 lainnya hanya menyumbang volume.
+- **Risiko tersisa.** Volume kecil tetap dapat mengungkap ada perjalanan pada suatu jam. Ambang sepuluh mengurangi paparan dan tidak menjamin anonimitas. Simpan data mentah hanya selama diperlukan untuk audit dan jangan gabungkan dengan data identitas.
+- **Keadilan interpretasi.** Penjemputan taksi kuning tidak mewakili seluruh moda atau seluruh warga. Volume rendah suatu wilayah belum cukup untuk menyimpulkan rendahnya kebutuhan transportasi.
 
 ## Pernyataan Penggunaan AI (AI Disclosure Statement)
 
-Wajib diisi oleh seluruh kelompok:
-- **Apakah menggunakan AI (ChatGPT / Claude / GitHub Copilot / LLM lain)?** [Ya / Tidak]
-- **Jika Ya, sebutkan alat yang digunakan:** [Sebutkan alat]
-- **Komponen mana yang dibantu AI:** [Misal: saran kueri SQL window function, perbaikan CSS layout]
-- **Komitmen Tim:** Seluruh anggota tim memahami sepenuhnya kode yang diserahkan dan bertanggung jawab penuh atas integritas serta fungsionalitas aplikasi saat evaluasi/presentasi.
+**Ya.** OpenAI ChatGPT/Codex membantu menyusun dan menjalankan pipeline, model, kueri, antarmuka, pengujian, Docker, workflow GitHub, analisis hasil, dokumentasi dan naskah demo. Video menggunakan rekaman aplikasi serta [narasi sintetis Piper](docs/transkrip.md#kredit). Angka dalam laporan berasal dari pemrosesan dataset dan hasil evaluasi yang dapat dijalankan ulang.
+
+**Komitmen tim.** Setiap anggota bertanggung jawab mempelajari, memeriksa dan menjelaskan kode serta hasil yang diserahkan. Kontribusi dan ulasan perorangan harus dilakukan dari akun masing-masing. Tim bertanggung jawab atas integritas data, interpretasi dan fungsi produk saat presentasi.
