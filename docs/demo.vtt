@@ -1,0 +1,234 @@
+WEBVTT
+
+00:00:00.180 --> 00:00:04.703
+Kapan taksi kuning paling banyak
+menjemput penumpang di New York? Dan
+
+00:00:04.703 --> 00:00:09.488
+seberapa tepat jumlah perjalanan esok
+hari bisa diperkirakan? Lintas Kota
+
+00:00:09.488 --> 00:00:14.404
+membantu perencana armada menjawab
+kedua pertanyaan ini. Produk ini
+disusun
+
+00:00:14.404 --> 00:00:19.254
+untuk tugas kelompok Analisis Big Data
+oleh Tegar Reski Pratama dan Aldela
+
+00:00:19.254 --> 00:00:19.975
+Kurniawati.
+
+00:00:21.036 --> 00:00:25.993
+Data berasal dari komisi taksi dan
+limusin New York. Tiga berkas publik di
+
+00:00:25.993 --> 00:00:30.950
+Hugging Face mencakup Januari sampai
+Maret tahun dua ribu dua puluh empat.
+
+00:00:30.950 --> 00:00:35.706
+Dari sembilan juta lima ratus ribu
+lebih catatan, sekitar sembilan juta
+
+00:00:35.706 --> 00:00:40.328
+seratus enam puluh sembilan ribu
+perjalanan memenuhi kriteria. Proses
+
+00:00:40.328 --> 00:00:44.883
+pembersihan memeriksa duplikasi, waktu,
+wilayah, jarak, dan tagihan.
+
+00:00:45.938 --> 00:00:50.548
+Empat kartu di atas merangkum hasil
+pilihan. Rata-rata tagihan tercatat
+
+00:00:50.548 --> 00:00:55.418
+sekitar dua puluh tujuh dolar Amerika.
+Durasi rata-rata lima belas setengah
+
+00:00:55.418 --> 00:01:00.028
+menit, dengan jarak sekitar tiga koma
+tiga mil. Angka ini menggambarkan
+
+00:01:00.028 --> 00:01:04.963
+perjalanan yang tercatat. Permintaan
+yang gagal mendapatkan taksi tidak ikut
+
+00:01:04.963 --> 00:01:05.548
+dihitung.
+
+00:01:06.610 --> 00:01:11.380
+Pada grafik kiri, garis tipis
+menunjukkan volume harian, sementara
+garis
+
+00:01:11.380 --> 00:01:16.415
+hijau tua meratakan fluktuasi dalam
+tujuh hari kalender. Puncak terjadi
+pada
+
+00:01:16.415 --> 00:01:21.052
+sembilan Maret, dengan lebih dari
+seratus tiga puluh ribu penjemputan.
+
+00:01:21.052 --> 00:01:25.888
+Grafik kanan memperlihatkan jam
+tersibuk, yaitu pukul enam sore waktu
+New
+
+00:01:25.888 --> 00:01:26.219
+York.
+
+00:01:27.277 --> 00:01:31.795
+Sekarang kita pilih Sabtu dan Minggu.
+Jumlah perjalanan turun menjadi
+
+00:01:31.795 --> 00:01:36.641
+sekitar dua juta lima ratus sembilan
+puluh dua ribu. Keempat indikator dan
+
+00:01:36.641 --> 00:01:41.225
+grafik menyesuaikan pilihan. Kita juga
+bisa membatasi rentang tanggal,
+
+00:01:41.225 --> 00:01:46.070
+memilih wilayah tertentu, dan menyaring
+jam penjemputan. Tombol atur ulang
+
+00:01:46.070 --> 00:01:47.838
+mengembalikan cakupan awal.
+
+00:01:48.903 --> 00:01:53.460
+Peta panas membandingkan jam yang sama
+di setiap hari. Semakin gelap
+
+00:01:53.460 --> 00:01:58.084
+warnanya, semakin banyak penjemputan
+rata-rata. Kamis pukul enam sore
+
+00:01:58.084 --> 00:02:03.043
+menjadi kombinasi tersibuk, dengan
+hampir delapan ribu sembilan ratus lima
+
+00:02:03.043 --> 00:02:07.600
+puluh perjalanan. Ini waktu yang patut
+diperiksa ketika merencanakan
+
+00:02:07.600 --> 00:02:08.605
+pergantian sif.
+
+00:02:09.661 --> 00:02:14.509
+Di tab wilayah, kita melihat lokasi
+penjemputan pada peta dan pangsanya di
+
+00:02:14.509 --> 00:02:18.964
+grafik batang. Manhattan menyumbang
+lebih dari sembilan puluh persen
+
+00:02:18.964 --> 00:02:23.746
+perjalanan. Queens berada di urutan
+kedua dengan sekitar delapan setengah
+
+00:02:23.746 --> 00:02:28.397
+persen. Dominasi ini membuat angka
+seluruh kota kurang mewakili wilayah
+
+00:02:28.397 --> 00:02:28.725
+lain.
+
+00:02:29.789 --> 00:02:34.563
+Grafik sebar membandingkan durasi
+rata-rata dengan tagihan per wilayah.
+
+00:02:34.563 --> 00:02:39.606
+Ukuran titik mengikuti jumlah
+perjalanan yang bisa diukur. Untuk
+mengurangi
+
+00:02:39.606 --> 00:02:44.514
+risiko pengenalan individu, pengukuran
+pada kelompok kecil disembunyikan.
+
+00:02:44.514 --> 00:02:48.481
+Statistik yang kosong tidak boleh
+dibaca sebagai biaya nol.
+
+00:02:49.532 --> 00:02:54.698
+Untuk menguji prakiraan, kami memakai
+Januari dan Februari sebagai periode
+
+00:02:54.698 --> 00:02:59.934
+pelatihan. Setelah menyiapkan riwayat
+dua minggu, tersedia empat puluh enam
+
+00:02:59.934 --> 00:03:05.101
+hari latih. Seluruh bulan Maret
+dipisahkan sebagai data uji. Model
+regresi
+
+00:03:05.101 --> 00:03:09.918
+menggunakan pola hari dan volume
+historis yang tersedia sampai sehari
+
+00:03:09.918 --> 00:03:10.686
+sebelumnya.
+
+00:03:11.740 --> 00:03:16.404
+Hasilnya, acuan sederhana berdasarkan
+hari yang sama minggu lalu lebih
+
+00:03:16.404 --> 00:03:21.200
+akurat. Rata-rata kesalahan absolutnya
+sekitar lima ribu empat ratus dua
+
+00:03:21.200 --> 00:03:25.997
+puluh enam perjalanan. Galat model
+regresi sekitar enam ribu tujuh ratus
+
+00:03:25.997 --> 00:03:30.794
+empat puluh sembilan. Pada sembilan
+Maret, keduanya memperkirakan volume
+
+00:03:30.794 --> 00:03:34.925
+terlalu rendah. Perencana tetap perlu
+mengantisipasi lonjakan.
+
+00:03:35.985 --> 00:03:40.687
+Tab data menyediakan ringkasan harian
+yang bisa diunduh. Pengguna dapat
+
+00:03:40.687 --> 00:03:45.521
+memeriksa jumlah baris sumber di
+Hugging Face. Data pribadi penumpang
+dan
+
+00:03:45.521 --> 00:03:50.554
+perjalanan individual tidak
+ditampilkan. Seluruh perhitungan
+memakai agregat
+
+00:03:50.554 --> 00:03:55.455
+ringkas sehingga perubahan filter tidak
+perlu memuat ulang jutaan catatan.
+
+00:03:56.520 --> 00:04:01.670
+Kesimpulannya, periksa kapasitas armada
+pada sore hari, pecah analisis
+
+00:04:01.670 --> 00:04:06.821
+menurut wilayah, dan gunakan pola
+mingguan sebagai acuan awal. Sebelum
+
+00:04:06.821 --> 00:04:12.193
+dipakai untuk jadwal saat ini, ulangi
+evaluasi dengan data terbaru. Kode,
+
+00:04:12.193 --> 00:04:17.638
+sumber data, hasil pengujian, dan
+penjelasan metode tersedia di
+repositori
+
+00:04:17.638 --> 00:04:18.521
+Lintas Kota.

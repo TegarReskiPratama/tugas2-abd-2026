@@ -1,0 +1,21 @@
+name: Cek kesehatan Render
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    if: vars.RENDER_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Pastikan server Streamlit menjawab
+        env:
+          RENDER_URL: ${{ vars.RENDER_URL }}
+        run: |
+          [[ "$RENDER_URL" =~ ^https://[a-z0-9-]+\.onrender\.com/?$ ]]
+          curl --fail --silent --show-error --max-time 90 --retry 1 \
+            "${RENDER_URL%/}/_stcore/health" | grep -ix 'ok'
