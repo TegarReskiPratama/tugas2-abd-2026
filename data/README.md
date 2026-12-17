@@ -56,4 +56,29 @@ TLC menerima data dari penyedia teknologi dan tidak menjamin semua isian akurat.
 
 Perintah `python -m src.forecast` membuat hasil [evaluasi](reports/model.json), `forecast.parquet` dan dua salinan ringkas dalam `data/snapshot/` untuk menjalankan aplikasi dari clone bersih. Kedua berkas ini bersama-sama berukuran kurang dari 100 kB. Berkas prediksi berisi `day`, `actual` (total aktual), `baseline` (nilai tujuh hari sebelumnya), dan `prediction` (Ridge) untuk tiap hari Maret. Lihat [metode dan batas evaluasi](../docs/model.md).
 
-Sumber publik Hugging Face merupakan salinan pihak ketiga. Untuk menerbitkan hasil olahan di akun tim setelah login lokal, gunakan `hf upload` hanya atas folder `data/snapshot` dengan tipe repositori dataset. Catat nama repositori yang dihasilkan sebagai `HF_DATASET` di environment aplikasi. Jangan menetapkan nama dataset tim sebelum kedua berkas dapat diakses secara publik.
+[Dataset olahan Lintas Kota](https://huggingface.co/datasets/Aldela6666/lintas-kota-nyc-q1-2024) tersedia untuk umum. Tim hanya menerbitkan dua tabel ringkas beserta dokumentasinya. Kedua berkas pada [revisi `06da0a3`](https://huggingface.co/datasets/Aldela6666/lintas-kota-nyc-q1-2024/tree/06da0a311f595792a383aad54e67c69588602abd) identik dengan salinan di [data/snapshot](snapshot).
+
+| Unduhan | Isi | Jumlah baris |
+|---|---|---:|
+| [hourly.parquet](https://huggingface.co/datasets/Aldela6666/lintas-kota-nyc-q1-2024/resolve/main/hourly.parquet) | Penjemputan per tanggal, jam dan wilayah pada Januari–Maret 2024 | 8.648 |
+| [forecast.parquet](https://huggingface.co/datasets/Aldela6666/lintas-kota-nyc-q1-2024/resolve/main/forecast.parquet) | Evaluasi harian seluruh kota pada Maret 2024 | 31 |
+
+### Membaca data publik di Streamlit
+
+Di Streamlit Community Cloud, buka **Advanced settings → Secrets** dan tambahkan baris berikut di tingkat teratas. Dataset ini dapat dibaca tanpa token.
+
+```toml
+HF_DATASET = "Aldela6666/lintas-kota-nyc-q1-2024"
+```
+
+Saat `HF_DATASET` terisi, [modul kueri](../src/queries.py) membaca kedua Parquet melalui `hf://`. Periksa keterangan sumber di bagian bawah halaman **Pola Mingguan**. Jika koneksi gagal, aplikasi menampilkan peringatan dan memakai salinan lokal. Jika variabel tidak diisi, aplikasi langsung memakai salinan lokal.
+
+Untuk menguji koneksi secara terpisah, jalankan kode Python berikut dari akar proyek setelah memasang dependensi. Pemeriksaan ini langsung membaca data publik sehingga kegagalan koneksi terlihat.
+
+```python
+from src.queries import connect
+
+with connect("Aldela6666/lintas-kota-nyc-q1-2024") as db:
+    assert db.execute("SELECT count(*), sum(trips) FROM hourly").fetchone() == (8648, 9168685)
+    assert db.execute("SELECT count(*) FROM forecast").fetchone() == (31,)
+```
