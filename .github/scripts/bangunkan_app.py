@@ -12,7 +12,7 @@ Dijalankan terjadwal oleh .github/workflows/jaga_app_aktif.yml agar aplikasi tid
 
 Uji lokal:
     pip install playwright && python -m playwright install chromium
-    STREAMLIT_URL=https://nama-app.streamlit.app python .github/scripts/bangunkan_app.py
+    STREAMLIT_URL=https://lintas-kota-abd-2026.streamlit.app/ python .github/scripts/bangunkan_app.py
 """
 
 import os
@@ -27,9 +27,12 @@ BATAS_DETIK = 180  # bangun dari tidur bisa butuh 1-2 menit
 
 
 def aplikasi_tampil(page) -> bool:
-    """Antarmuka Streamlit tampil di halaman utama atau di dalam iframe aplikasi."""
+    """Tunggu indikator perjalanan yang sudah terisi, termasuk di dalam iframe."""
     return any(
-        not frame.is_detached() and frame.locator('[data-testid="stAppViewContainer"]').count() > 0
+        not frame.is_detached()
+        and frame.get_by_text("Total perjalanan", exact=True).first.is_visible()
+        and frame.locator('[data-testid="stMetricValue"]').first.is_visible()
+        and not frame.locator('[data-testid="stException"]').count()
         for frame in page.frames
     )
 
@@ -60,7 +63,7 @@ def main() -> int:
                 browser.close()
                 return 1
             if aplikasi_tampil(page):
-                print(f"Aplikasi tampil setelah {time.time() - mulai:.0f} detik.")
+                print(f"Indikator Total perjalanan tampil setelah {time.time() - mulai:.0f} detik.")
                 page.wait_for_timeout(10_000)  # biarkan sesi aktif sebentar agar tercatat sebagai kunjungan
                 browser.close()
                 return 0

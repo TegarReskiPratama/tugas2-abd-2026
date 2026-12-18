@@ -42,17 +42,20 @@ flowchart TD
     Daily --> Forecast["Ridge dan acuan mingguan · uji Maret"]
     Hour --> Snapshot["Parquet ringkas · hourly dan forecast"]
     Forecast --> Snapshot
-    Snapshot --> DB["DuckDB · tabel dalam memori"]
-    Remote["Opsional · Parquet tim di HF_DATASET"] -.-> DB
+    Snapshot --> Remote["Hugging Face Datasets · agregat tim"]
+    Remote -->|hf://| DB["DuckDB · tabel dalam memori"]
+    Snapshot -.->|Salinan lokal| DB
     Filters["Tanggal, wilayah, hari, jam"] --> Query["Kueri berparameter dan rata-rata bergerak"]
     DB --> Query
     Query --> Cache["Cache hasil Streamlit"]
-    Cache --> UI["Streamlit · KPI, Plotly, CSV"]
+    Cache --> UI["Streamlit Community Cloud · KPI, Plotly, CSV"]
     Snapshot --> Build["GitHub Actions · build_pages.py"]
     Build --> Pages["GitHub Pages · Plotly dan filter di browser"]
 ```
 
-Aplikasi utama memasang dua tabel DuckDB dari `data/snapshot`. Jika `HF_DATASET` menunjuk repositori olahan yang berisi kedua Parquet, DuckDB mencoba membacanya lewat `hf://`. Bila sumber jarak jauh gagal, antarmuka memperlihatkan peringatan dan kembali ke salinan lokal. Tombol audit mengambil jumlah baris dari metadata tiga partisi publik di Hugging Face secara terpisah.
+[Aplikasi Streamlit Community Cloud](https://lintas-kota-abd-2026.streamlit.app/) menjalankan `app.py` dari `main` dengan Python 3.12. Di Cloud, `HF_DATASET` menunjuk ke [Aldela6666/lintas-kota-nyc-q1-2024](https://huggingface.co/datasets/Aldela6666/lintas-kota-nyc-q1-2024). DuckDB membaca `hourly.parquet` dan `forecast.parquet` melalui `hf://`. Sumber yang digunakan dapat diperiksa di bagian bawah [Pola Mingguan](https://lintas-kota-abd-2026.streamlit.app/Pola_Mingguan).
+
+Bila pembacaan jarak jauh gagal, aplikasi memberi peringatan dan menggunakan salinan di `data/snapshot`. Menjalankan aplikasi tanpa `HF_DATASET` langsung memakai salinan tersebut. Tombol audit pada halaman utama memeriksa jumlah baris sumber mentah dari metadata tiga partisi publik secara terpisah.
 
 GitHub Pages menyediakan tampilan interaktif tanpa proses Python di server. Build mengemas kolom terpilih, batas peta, skor model, pustaka Plotly dan video. Browser menghitung ulang statistik deskriptif dari agregat yang sama. Pelatihan model dan pemeriksaan sumber jarak jauh berada di luar halaman ini.
 
