@@ -2,11 +2,11 @@
 
 [![Validasi](https://github.com/TegarReskiPratama/tugas2-abd-2026/actions/workflows/lint_check.yml/badge.svg?branch=main)](https://github.com/TegarReskiPratama/tugas2-abd-2026/actions/workflows/lint_check.yml)
 
-**[Buka dashboard interaktif](https://tegarreskipratama.github.io/tugas2-abd-2026/)** · **[Tonton demo 4 menit 19 detik](https://tegarreskipratama.github.io/tugas2-abd-2026/#demo)** · [Unduh MP4](https://tegarreskipratama.github.io/tugas2-abd-2026/demo.mp4) · [Transkrip](docs/transkrip.md) · **[Dataset olahan tim](https://huggingface.co/datasets/Aldela6666/lintas-kota-nyc-q1-2024)** · [Data sumber](https://huggingface.co/datasets/dknoxon/nyc-tlc-yellow-2024-25)
+**[Buka dashboard Streamlit](https://lintas-kota-abd-2026.streamlit.app/)** · **[Tonton demo 4 menit 19 detik](https://tegarreskipratama.github.io/tugas2-abd-2026/#demo)** · [Unduh MP4](https://tegarreskipratama.github.io/tugas2-abd-2026/demo.mp4) · [Transkrip](docs/transkrip.md) · **[Dataset olahan tim](https://huggingface.co/datasets/Aldela6666/lintas-kota-nyc-q1-2024)** · [Data sumber](https://huggingface.co/datasets/dknoxon/nyc-tlc-yellow-2024-25)
 
 **Kapan koordinator perlu memeriksa ketersediaan taksi?** Sepanjang Januari–Maret 2024, waktu penjemputan tersibuk di New York adalah pukul 18.00–18.59. Kamis pada jam tersebut mencatat rata-rata 8.945 perjalanan. Dashboard ini membantu perencana armada membandingkan pola itu antarwilayah dan mengukur seberapa jauh prakiraan harian bisa meleset.
 
-[![Tampilan Streamlit dengan periode, empat indikator, tren harian dan distribusi jam](docs/dashboard.png)](https://tegarreskipratama.github.io/tugas2-abd-2026/)
+[![Tampilan Streamlit dengan periode, empat indikator, tren harian dan distribusi jam](docs/dashboard.png)](https://lintas-kota-abd-2026.streamlit.app/)
 
 ## Tim dan ruang lingkup
 
@@ -33,7 +33,7 @@ Satu observasi sumber adalah satu perjalanan taksi kuning yang tercatat oleh [NY
 2. Pilih **Atur ulang filter**, lalu buka **Wilayah**. Bandingkan volume pada peta dengan durasi perjalanan pada grafik sebar. Coba memilih Staten Island saja untuk melihat cara aplikasi melindungi statistik kelompok kecil.
 3. Di **Uji prediksi**, bandingkan garis aktual, acuan mingguan, dan Ridge. Evaluasi selalu mencakup seluruh kota pada Maret agar kedua pendekatan dibandingkan pada tanggal yang sama.
 4. Di **Data & unduhan**, unduh CSV ringkasan harian sesuai filter. Aplikasi Streamlit juga menyediakan tombol pemeriksaan jumlah baris sumber melalui DuckDB dan `hf://`.
-5. Di halaman [Pola Mingguan](pages/1_Pola_Mingguan.py) pada Streamlit, bandingkan penjemputan Senin–Jumat dengan akhir pekan. Buka **Akurasi prediksi** untuk memeriksa galat harian pada Maret. Filter penjemputan tidak mengubah hasil evaluasi seluruh kota.
+5. Di halaman [Pola Mingguan](https://lintas-kota-abd-2026.streamlit.app/Pola_Mingguan) pada Streamlit, bandingkan penjemputan Senin–Jumat dengan akhir pekan. Buka **Akurasi prediksi** untuk memeriksa galat harian pada Maret. Filter penjemputan tidak mengubah hasil evaluasi seluruh kota.
 
 ## Insight Utama
 
@@ -100,14 +100,14 @@ python -m http.server 8000 --bind 127.0.0.1 --directory public
 
 | Komponen | Status dan konfigurasi |
 |---|---|
-| [Dashboard publik](https://tegarreskipratama.github.io/tugas2-abd-2026/) | GitHub Pages menyajikan filter, grafik, hasil evaluasi, CSV dan video dari data ringkas yang sama. Perhitungan eksplorasi berjalan di browser. |
-| Streamlit | Aplikasi Python berjalan secara lokal atau melalui Docker. Publikasi Community Cloud memerlukan akses pemilik GitHub. [Buka formulir deploy](https://share.streamlit.io/deploy?repository=TegarReskiPratama%2Ftugas2-abd-2026&branch=main&mainModule=app.py) dengan `main`, `app.py` dan Python 3.12. |
-| Hugging Face | [Dataset olahan tim](https://huggingface.co/datasets/Aldela6666/lintas-kota-nyc-q1-2024) memuat agregat per jam dan evaluasi harian. Di **Advanced settings → Secrets** pada Streamlit, tambahkan `HF_DATASET = "Aldela6666/lintas-kota-nyc-q1-2024"` di tingkat teratas. [Panduan data](data/README.md#evaluasi-historis-dan-distribusi) menjelaskan cara memeriksa sumber dan salinan lokal. |
+| [Streamlit Community Cloud](https://lintas-kota-abd-2026.streamlit.app/) | Dashboard utama dapat dibuka tanpa login. Streamlit menjalankan [`app.py`](app.py) dari branch `main` dengan Python 3.12. Halaman [Pola Mingguan](https://lintas-kota-abd-2026.streamlit.app/Pola_Mingguan) menyediakan perbandingan hari kerja dan akhir pekan. |
+| Hugging Face | DuckDB membaca [dua Parquet tim](https://huggingface.co/datasets/Aldela6666/lintas-kota-nyc-q1-2024) melalui `hf://`. Pengaturan Cloud menggunakan `HF_DATASET = "Aldela6666/lintas-kota-nyc-q1-2024"`. Lihat [cara verifikasi](data/README.md#evaluasi-historis-dan-distribusi) atau periksa keterangan sumber di bawah halaman Pola Mingguan. |
+| [GitHub Pages](https://tegarreskipratama.github.io/tugas2-abd-2026/) | Versi pendamping menyajikan filter, grafik, hasil evaluasi, CSV dan [video demo](https://tegarreskipratama.github.io/tugas2-abd-2026/#demo). Perhitungan eksplorasi berjalan di browser menggunakan salinan agregat. |
 | [GitHub Actions](https://github.com/TegarReskiPratama/tugas2-abd-2026/actions) | Job `validate` memeriksa dependensi, kompilasi, lint, pytest, sintaks JavaScript dan build web. Job `publish` menerbitkan Pages setelah validasi `main` berhasil. |
 
 Perubahan berikutnya masuk lewat branch peran dan pull request ke `main`. Perbarui branch, tunggu `validate` dan minta ulasan anggota lain dari akunnya sendiri. Bukti kontribusi tersedia pada [riwayat commit](https://github.com/TegarReskiPratama/tugas2-abd-2026/commits/main/) dan [pull request](https://github.com/TegarReskiPratama/tugas2-abd-2026/pulls?q=is%3Apr+is%3Amerged). Lihat juga [tutorial pengampu](docs/tutorial_deploy.md).
 
-Setelah URL Streamlit Community Cloud tersedia, variabel Actions `STREAMLIT_URL` mengaktifkan pemeriksaan enam jam sekali. Untuk alternatif Render, gunakan runtime Docker, port dari `PORT` dan pemeriksaan `/_stcore/health`. Variabel `RENDER_URL` mengaktifkan [pemeriksaan 15 menit](.github/workflows/render_health.yml). Tanpa URL yang sesuai, job terkait dilewati.
+[Pemeriksaan dashboard](https://github.com/TegarReskiPratama/tugas2-abd-2026/actions/workflows/jaga_app_aktif.yml) berjalan setiap enam jam. Variabel Actions `STREAMLIT_URL` menunjuk ke [aplikasi publik](https://lintas-kota-abd-2026.streamlit.app/). Playwright membuka aplikasi tanpa login dan memeriksa indikator **Total perjalanan**. Untuk menguji secara manual, buka workflow tersebut dan pilih **Run workflow**.
 
 ## Etika Data dan UU PDP
 
