@@ -55,19 +55,22 @@ def read_data(dataset, filters):
 
 
 def reset_filters():
-    for key in FILTER_KEYS:
-        st.session_state.pop(key, None)
+    st.session_state[FILTER_KEYS[0]] = (q.START, q.END)
+    st.session_state[FILTER_KEYS[1]] = list(q.BOROUGHS)
+    st.session_state[FILTER_KEYS[2]] = (0, 23)
 
 
 def select_filters():
+    if not all(key in st.session_state for key in FILTER_KEYS):
+        reset_filters()
     with st.sidebar:
         st.html('<div class="lk-over">LINTAS KOTA</div>')
         st.subheader("Filter penjemputan")
-        dates = st.date_input("Tanggal penjemputan", (q.START, q.END), min_value=q.START,
+        dates = st.date_input("Tanggal penjemputan", min_value=q.START,
                               max_value=q.END, format="DD/MM/YYYY", key=FILTER_KEYS[0])
-        areas = st.multiselect("Wilayah asal", q.BOROUGHS, default=q.BOROUGHS,
+        areas = st.multiselect("Wilayah asal", q.BOROUGHS,
                                placeholder="Pilih wilayah", key=FILTER_KEYS[1])
-        hours = st.slider("Jam lokal New York", 0, 23, (0, 23), format="%02d.00", key=FILTER_KEYS[2])
+        hours = st.slider("Jam lokal New York", 0, 23, format="%02d.00", key=FILTER_KEYS[2])
         st.button("Atur ulang filter", on_click=reset_filters, width="stretch",
                   icon=":material/restart_alt:")
         st.caption("Filter ini hanya berlaku pada tab Penjemputan. Hari libur mengikuti kalender.")
