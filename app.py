@@ -66,32 +66,39 @@ def chart(fig, label, x="", y="", height=310, *, grid="y", legend=False, **extra
 
 
 def reset():
-    for key in ("dates", "boroughs", "day_kind", "hours"):
-        st.session_state.pop(key, None)
+    st.session_state.update(
+        dates=(q.START, q.END), boroughs=list(q.BOROUGHS),
+        day_kind="Semua hari", hours=(0, 23),
+    )
 
 
 def sidebar():
+    if not all(key in st.session_state for key in ("dates", "boroughs", "day_kind", "hours")):
+        reset()
     with st.sidebar:
         st.html(f'<div class="lk-brand"><img src="{asset("mark.svg")}" alt="">'
                 '<div><b>Lintas Kota</b><small>MOBILITAS PERKOTAAN</small></div></div>'
                 '<div class="lk-side-title">FILTER ANALISIS</div>')
-        dates = st.date_input("Tanggal penjemputan", value=(q.START, q.END),
+        dates = st.date_input("Tanggal penjemputan",
                               min_value=q.START, max_value=q.END, format="DD/MM/YYYY", key="dates")
-        boroughs = st.multiselect("Wilayah asal", q.BOROUGHS, default=q.BOROUGHS, key="boroughs",
+        boroughs = st.multiselect("Wilayah asal", q.BOROUGHS, key="boroughs",
                                   placeholder="Pilih wilayah")
         kind = st.radio("Kelompok hari", ["Semua hari", "Senin–Jumat", "Sabtu–Minggu"], key="day_kind")
-        hours = st.slider("Jam lokal New York", 0, 23, (0, 23), format="%02d.00", key="hours")
+        hours = st.slider("Jam lokal New York", 0, 23, format="%02d.00", key="hours")
         st.button("Atur ulang filter", icon=":material/restart_alt:", on_click=reset, width="stretch")
         st.html('<div class="lk-side-title">SUMBER DATA</div>'
                 '<div class="lk-foot">NYC Taxi &amp; Limousine Commission<br>'
                 'Taksi kuning · Triwulan I 2024</div>')
         st.markdown("[Dataset Hugging Face ↗](https://huggingface.co/datasets/dknoxon/nyc-tlc-yellow-2024-25)")
-    if len(dates) != 2:
+    if not dates or len(dates) != 2:
         st.info("Pilih tanggal akhir untuk melengkapi rentang penjemputan.")
+        st.stop()
+    if not boroughs:
+        st.info("Tidak ada perjalanan yang ditampilkan. Pilih minimal satu wilayah atau atur ulang filter.")
         st.stop()
     weekdays = {"Semua hari": tuple(range(1, 8)), "Senin–Jumat": (1, 2, 3, 4, 5),
                 "Sabtu–Minggu": (6, 7)}[kind]
-    return q.Filters(*dates, tuple(boroughs), hours, weekdays)
+    return q.Filters(*dates, tuple(boroughs), hours, weekdays), kind
 
 
 def main_chart(daily):
@@ -274,10 +281,13 @@ def table_panel(data):
             st.warning("Metadata jarak jauh belum dapat dibuka. Ringkasan terverifikasi tetap tersedia.")
 
 
-filters = sidebar()
+filters, day_kind = sidebar()
+area_label = (f"{len(filters.boroughs)} wilayah" if len(filters.boroughs) == len(q.BOROUGHS)
+              else ", ".join(filters.boroughs))
 st.html(f'<div class="lk-top"><div><div class="lk-over">NEW YORK CITY &nbsp; / &nbsp; 2024</div>'
         f'<h1>Penjemputan taksi kuning</h1><p>{short_date(filters.start)} – {short_date(filters.end)}'
-        f' 2024 · {len(filters.boroughs)} wilayah · Waktu lokal New York</p></div>'
+        f' 2024 · {area_label}</p>'
+        f'<p>{day_kind} · {filters.hours[0]:02d}.00–{filters.hours[1]:02d}.59 waktu New York</p></div>'
         f'<img src="{asset("city.svg")}" alt="Ilustrasi taksi kuning dan kota New York"></div>')
 dataset = os.getenv("HF_DATASET", "").strip()
 try:
