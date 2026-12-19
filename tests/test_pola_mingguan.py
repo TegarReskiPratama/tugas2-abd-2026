@@ -123,3 +123,29 @@ def test_default_chart_titles_axes_and_insights(monkeypatch):
     assert {"Kapan jam tersibuk?", "Hari paling ramai", "Pola per hari dan jam",
             "Sebaran volume harian", "Metode paling akurat", "Arah kesalahan"} <= titles
     assert notes(page).count('class="lk-insight"') >= 5
+
+
+@pytest.mark.parametrize("areas", [[], ["Queens"]], ids=["tanpa-wilayah", "satu-wilayah"])
+def test_reset_syncs_pickup_widgets_without_changing_prediction(monkeypatch, areas):
+    page = open_page(monkeypatch)
+    page.radio[0].set_value("Sabtu–Minggu")
+    page.date_input[0].set_value((date(2024, 2, 1), date(2024, 2, 29)))
+    page.multiselect[0].set_value(areas)
+    page.slider[0].set_range(6, 9).run()
+    assert not page.exception
+    if areas:
+        assert page.metric[0].value != "101.185,2"
+    else:
+        assert "minimal satu wilayah" in page.info[0].value
+
+    page.sidebar.button[0].click().run()
+    # Periksa juga pembaruan yang dikirim ke browser agar pilihan lama tidak muncul lagi.
+    widgets = (page.date_input[0], page.multiselect[0], page.slider[0])
+    assert all(widget.proto.set_value for widget in widgets)
+    page.run()
+    assert not page.exception and not page.warning
+    assert page.date_input[0].value == (q.START, q.END)
+    assert page.multiselect[0].value == list(q.BOROUGHS)
+    assert page.slider[0].value == (0, 23)
+    assert page.metric[0].value == "101.185,2" and len(page.get("download_button")) == 1
+    assert page.radio[0].value == "Sabtu–Minggu" and "10 hari uji" in notes(page)
