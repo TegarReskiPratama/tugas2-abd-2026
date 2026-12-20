@@ -43,4 +43,30 @@
 [data-testid="stElementContainer"] [data-baseweb="tag"] {background:#e1efed;color:#164e4a}
 [data-testid="stElementContainer"] [data-baseweb="tag"] svg {color:#164e4a}
 @media(max-width:1000px){[data-testid="stMainBlockContainer"]{padding:3rem 1.4rem}.lk-top img{display:none}[data-testid="stMetric"] {padding:.85rem;min-height:90px}}
-@media(max-width:700px){[data-testid="stMainBlockContainer"]{padding:3.5rem 1rem 2rem}.lk-top {min-height:auto}.lk-top h1{font-size:1.85rem}.lk-top p{font-size:.84rem}[data-testid="stTabs"] [data-baseweb="tab-list"] {gap:16px}[data-testid="stMetric"] {min-height:0;padding:.75rem 1rem}[data-testid="stMetricValue"]{font-size:1.5rem}.st-key-metrics [data-testid="stHorizontalBlock"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.st-key-metrics [data-testid="stColumn"]{width:100%;min-width:0}}
+@media(max-width:700px){[data-testid="stMainBlockContainer"]{padding:3.5rem 1rem 2rem}.lk-top {min-height:auto}.lk-top h1{font-size:1.85rem}.lk-top p{font-size:.84rem}[data-testid="stTabs"] [data-baseweb="tab-list"] {gap:16px}[data-testid="stMetric"] {min-height:0;padding:.75rem 1rem}[data-testid="stMetricValue"]{font-size:1.5rem}}
+
+/* Pertahankan angka KPI saat sidebar terbuka atau lebar layar terbatas. */
+.st-key-metrics {container-type:inline-size}
+@container (max-width:720px) {
+  .st-key-metrics [data-testid="stHorizontalBlock"] {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+  }
+  .st-key-metrics [data-testid="stColumn"] {width:100%;min-width:0}
+}
+@container (max-width:370px) {
+  .st-key-metrics [data-testid="stMetric"] {padding:.7rem .6rem}
+  .st-key-metrics [data-testid="stMetricLabel"] p {white-space:normal;font-size:.8rem}
+  .st-key-metrics [data-testid="stMetricValue"] {font-size:clamp(1.06rem,6cqw,1.35rem)}
+}
+@media (max-width:430px) {
+  [data-testid="stTabs"] [data-baseweb="tab-list"] {gap:4px}
+  [data-testid="stTabs"] [data-baseweb="tab"] {flex:1 1 0;min-width:0;height:54px;padding:4px 0}
+  [data-testid="stTabs"] [data-baseweb="tab"] p {
+    white-space:normal;
+    text-align:center;
+    line-height:1.2;
+    font-size:clamp(.78rem,3.6vw,.9rem);
+  }
+}
