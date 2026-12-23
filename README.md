@@ -2,9 +2,13 @@
 
 [![Validasi](https://github.com/TegarReskiPratama/tugas2-abd-2026/actions/workflows/lint_check.yml/badge.svg?branch=main)](https://github.com/TegarReskiPratama/tugas2-abd-2026/actions/workflows/lint_check.yml)
 
-**[Buka dashboard Streamlit](https://lintas-kota-abd-2026.streamlit.app/)** · **[Tonton demo 4 menit 19 detik](https://tegarreskipratama.github.io/tugas2-abd-2026/#demo)** · [Unduh MP4](https://tegarreskipratama.github.io/tugas2-abd-2026/demo.mp4) · [Transkrip](docs/transkrip.md) · **[Dataset olahan tim](https://huggingface.co/datasets/Aldela6666/lintas-kota-nyc-q1-2024)** · [Data sumber](https://huggingface.co/datasets/dknoxon/nyc-tlc-yellow-2024-25)
-
 **Kapan koordinator perlu memeriksa ketersediaan taksi?** Sepanjang Januari–Maret 2024, waktu penjemputan tersibuk di New York adalah pukul 18.00–18.59. Kamis pada jam tersebut mencatat rata-rata 8.945 perjalanan. Dashboard ini membantu perencana armada membandingkan pola itu antarwilayah dan mengukur seberapa jauh prakiraan harian bisa meleset.
+
+## Tautan Produk Data
+
+- **[Live Dashboard (Streamlit Community Cloud)](https://lintas-kota-abd-2026.streamlit.app/)**
+- **[Dataset Olahan (Hugging Face)](https://huggingface.co/datasets/Aldela6666/lintas-kota-nyc-q1-2024)** · [Data sumber](https://huggingface.co/datasets/dknoxon/nyc-tlc-yellow-2024-25)
+- **[Video Presentasi Tugas 2 (Google Drive)](https://drive.google.com/drive/folders/1eSZG8nSFWpk80GVo3rAse_tqpWt5ld6h?usp=sharing)** · Aldela Kurniawati dan Tegar Reski Pratama
 
 [![Tampilan Streamlit dengan periode, empat indikator, tren harian dan distribusi jam](docs/dashboard.png)](https://lintas-kota-abd-2026.streamlit.app/)
 
@@ -102,7 +106,7 @@ python -m http.server 8000 --bind 127.0.0.1 --directory public
 |---|---|
 | [Streamlit Community Cloud](https://lintas-kota-abd-2026.streamlit.app/) | Dashboard utama dapat dibuka tanpa login. Streamlit menjalankan [`app.py`](app.py) dari branch `main` dengan Python 3.12. Halaman [Pola Mingguan](https://lintas-kota-abd-2026.streamlit.app/Pola_Mingguan) menyediakan perbandingan hari kerja dan akhir pekan. |
 | Hugging Face | DuckDB membaca [dua Parquet tim](https://huggingface.co/datasets/Aldela6666/lintas-kota-nyc-q1-2024) melalui `hf://`. Pengaturan Cloud menggunakan `HF_DATASET = "Aldela6666/lintas-kota-nyc-q1-2024"`. Lihat [cara verifikasi](data/README.md#evaluasi-historis-dan-distribusi) atau periksa keterangan sumber di bawah halaman Pola Mingguan. |
-| [GitHub Pages](https://tegarreskipratama.github.io/tugas2-abd-2026/) | Versi pendamping menyajikan filter, grafik, hasil evaluasi, CSV dan [video demo](https://tegarreskipratama.github.io/tugas2-abd-2026/#demo). Perhitungan eksplorasi berjalan di browser menggunakan salinan agregat. |
+| [GitHub Pages](https://tegarreskipratama.github.io/tugas2-abd-2026/) | Versi pendamping menyajikan filter, grafik, hasil evaluasi, CSV dan [arsip demo aplikasi 4 menit 19 detik](https://tegarreskipratama.github.io/tugas2-abd-2026/#demo) ([MP4](https://tegarreskipratama.github.io/tugas2-abd-2026/demo.mp4) · [Transkrip](docs/transkrip.md)). Perhitungan eksplorasi berjalan di browser menggunakan salinan agregat. |
 | [GitHub Actions](https://github.com/TegarReskiPratama/tugas2-abd-2026/actions) | Job `validate` memeriksa dependensi, kompilasi, lint, pytest, sintaks JavaScript dan build web. Job `publish` menerbitkan Pages setelah validasi `main` berhasil. |
 
 Perubahan berikutnya masuk lewat branch peran dan pull request ke `main`. Perbarui branch, tunggu `validate` dan minta ulasan anggota lain dari akunnya sendiri. Bukti kontribusi tersedia pada [riwayat commit](https://github.com/TegarReskiPratama/tugas2-abd-2026/commits/main/) dan [pull request](https://github.com/TegarReskiPratama/tugas2-abd-2026/pulls?q=is%3Apr+is%3Amerged). Lihat juga [tutorial pengampu](docs/tutorial_deploy.md).
@@ -121,6 +125,6 @@ Perubahan berikutnya masuk lewat branch peran dan pull request ke `main`. Perbar
 
 ## Pernyataan Penggunaan AI (AI Disclosure Statement)
 
-**Ya.** OpenAI ChatGPT/Codex membantu menyusun dan menjalankan pipeline, model, kueri, antarmuka, pengujian, Docker, workflow GitHub, analisis hasil, dokumentasi dan naskah demo. Video menggunakan rekaman aplikasi serta [narasi sintetis Piper](docs/transkrip.md#kredit). Angka dalam laporan berasal dari pemrosesan dataset dan hasil evaluasi yang dapat dijalankan ulang.
+**Ya.** OpenAI ChatGPT/Codex membantu menyusun dan menjalankan pipeline, model, kueri, antarmuka, pengujian, Docker, workflow GitHub, analisis hasil, dokumentasi dan naskah demo. Demo aplikasi yang diarsipkan di GitHub Pages menggunakan rekaman aplikasi serta [narasi sintetis Piper](docs/transkrip.md#kredit). Angka dalam laporan berasal dari pemrosesan dataset dan hasil evaluasi yang dapat dijalankan ulang.
 
 **Komitmen tim.** Setiap anggota bertanggung jawab mempelajari, memeriksa dan menjelaskan kode serta hasil yang diserahkan. Kontribusi dan ulasan perorangan harus dilakukan dari akun masing-masing. Tim bertanggung jawab atas integritas data, interpretasi dan fungsi produk saat presentasi.
